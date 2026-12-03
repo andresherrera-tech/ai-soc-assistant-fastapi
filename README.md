@@ -14,7 +14,7 @@ cd backend
 
 Abrir `http://localhost:8000`. No hay credenciales escritas en el código, el
 README ni la pantalla de login. Si la base es nueva, las claves iniciales se
-toman de `SOC_L1_PASSWORD` y `SOC_SUPERVISOR_PASSWORD`; si no se definen, se
+toman de `SOC_L1_PASSWORD` y `SOC_SUPERVISOR_PASSWORD` si no se definen, se
 generan al azar y se guardan solo en `backend\.initial_credentials`
 (borrá ese archivo después de cambiarlas).
 
@@ -40,7 +40,7 @@ python -m venv .venv
 | Investigaciones | Triaje, playbook por técnica MITRE, cambio de estado y asignación. La contención siempre se **propone** para aprobación humana. Cada cambio queda auditable. |
 | Notas | Cada incidente acepta notas del analista con autor y fecha tomados de la sesión. Se muestran en el modal y quedan en la bitácora. |
 | Ask AI | Usa Ollama (`llama3.2`) con hasta 120 s de espera y recuerda los últimos 8 mensajes de la conversación. Responde **cualquier tema**, no solo preguntas programadas: si es de SOC usa el incidente activo y si es general responde normalmente. Sin Ollama, indica honestamente que solo tiene los datos de SQLite. Nunca ejecuta acciones. |
-| Gobernanza | Acciones de contención se **proponen**, nunca se ejecutan. Solo un `supervisor` aprueba o rechaza; el backend devuelve los pasos manuales a aplicar. |
+| Gobernanza | Acciones de contención se **proponen**, nunca se ejecutan. Solo un `supervisor` aprueba o rechaza el backend devuelve los pasos manuales a aplicar. |
 | Auditoría | Ingesta, cambios de incidente, configuración, consultas IA, login y decisiones quedan en `audit_log` con la identidad de la sesión. La cabecera `X-Analyst` ya no puede falsificar al actor. |
 | Informes | Reporte de turno generado en servidor desde SQLite, con firma humana pendiente. |
 
@@ -54,7 +54,7 @@ Sesión: `POST /api/auth/login`, `GET /api/auth/me`, `POST /api/auth/logout`,
 - `POST /api/ingest` (409 si el log ya fue ingestado)
 - `GET /api/assets`, `POST /api/assets`
 - `GET /api/metrics?period=24h|7d|30d|all`
-- `GET /api/health` (detalle de SQLite + Ollama, solo con sesión; sin sesión devuelve `{status, authenticated:false}`)
+- `GET /api/health` (detalle de SQLite + Ollama, solo con sesión sin sesión devuelve `{status, authenticated:false}`)
 - `GET /health` (sonda mínima pública: `{status:"ok"}`)
 - `GET /api/audit`, `GET /api/actions`, `POST /api/actions`,
   `POST /api/actions/{id}/decide`
@@ -68,12 +68,12 @@ cd backend
 .\.venv\Scripts\python.exe -m pytest tests -q
 ```
 
-Las pruebas usan una SQLite temporal; no modifican los datos reales.
+Las pruebas usan una SQLite temporal no modifican los datos reales.
 
 ## Seguridad local
 
 - **Sesiones:** cookie `HttpOnly`, `SameSite=Strict` y `Secure` automático si se
-  sirve por HTTPS; 8 h de validez. Las sesiones se revocan al cambiar la clave
+  sirve por HTTPS 8 h de validez. Las sesiones se revocan al cambiar la clave
   y se purgan vencidas.
 - **Acceso:** todos los `GET /api/*` exigen sesión salvo la sonda mínima.
   `/docs`, `/redoc` y `/openapi.json` están desactivados. CORS solo acepta
@@ -85,11 +85,11 @@ Las pruebas usan una SQLite temporal; no modifican los datos reales.
 - **Inyecciones:** consultas parametrizadas, longitudes máximas con Pydantic,
   rechazo de caracteres de control y cuerpo limitado a 1 MB.
 - **SSRF:** `ollama_url` solo puede ser `http://localhost|127.0.0.1|[::1]:11434`
-  sin ruta/query/credenciales; los redirects están desactivados.
-- **XSS:** el log se escapa antes de guardarse; el resto de datos se inserta
+  sin ruta/query/credenciales los redirects están desactivados.
+- **XSS:** el log se escapa antes de guardarse el resto de datos se inserta
   con `textContent` o `esc()`. CSP con hash del script inline (sin
   `unsafe-inline` para scripts), `nosniff`, `DENY` y `no-referrer`.
-- **Gobernanza:** la IA nunca ejecuta contenciones; solo propone y un humano
+- **Gobernanza:** la IA nunca ejecuta contenciones solo propone y un humano
   decide. Ver `SECURITY-TEST.md` para la batería ofensiva local.
 
 Ningún sistema es "inhackeable al 100 %": esto es defensa en profundidad para
