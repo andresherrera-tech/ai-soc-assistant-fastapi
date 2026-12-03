@@ -1,4 +1,4 @@
-# AI-SOC Assistant · Tier 1 Operations Platform
+# AI-SOC Assistant · 
 
 Plataforma SOC L1 local: ingesta y correlación de logs, mapeo MITRE ATT&CK,
 Context Memory, asistente con Ollama y **contención siempre validada por un humano**.
