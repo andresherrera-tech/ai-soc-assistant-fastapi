@@ -1,0 +1,15 @@
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.env
+.vscode/
+
+*.db
+*.db.bak
+.initial_credentials
+
+*.db
+*.db.bak
+.initial_credentials

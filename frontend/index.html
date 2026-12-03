@@ -1,0 +1,2353 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI-SOC Assistant · SOC Operations Platform</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-deep: #090c12;
+      --bg-main: #0c1018;
+      --bg-sidebar: #0b0f17;
+      --bg-panel: rgba(15, 20, 30, 0.94);
+      --bg-card-inner: rgba(20, 27, 40, 0.88);
+      --border-subtle: #1e293b;
+      --border-glow: #0ea5e9;
+      --text-primary: #f8fafc;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --accent-cobalt: #2563eb;
+      --accent-cyan: #0ea5e9;
+      --accent-sky: #38bdf8;
+      --accent-emerald: #10b981;
+      --color-critical: #ef4444;
+      --color-high: #f97316;
+      --color-medium: #eab308;
+      --color-low: #38bdf8;
+      --color-inconclusive: #a855f7;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: var(--bg-deep);
+      color: var(--text-primary);
+      font-size: 13.5px;
+      line-height: 1.45;
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+
+    .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+    svg, img { display: block; flex-shrink: 0; }
+
+    .app-shell {
+      display: grid;
+      grid-template-columns: 240px minmax(0, 1fr);
+      min-height: 100vh;
+      position: relative;
+      background:
+        radial-gradient(ellipse 50% 38% at 82% 8%, rgba(14, 165, 233, 0.11) 0%, transparent 65%),
+        radial-gradient(ellipse 42% 42% at 52% 58%, rgba(37, 99, 235, 0.05) 0%, transparent 65%),
+        radial-gradient(ellipse 45% 45% at 10% 90%, rgba(16, 185, 129, 0.1) 0%, transparent 60%),
+        linear-gradient(180deg, #090c12 0%, #0c1018 100%);
+    }
+
+    .bg-ambient-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.55;
+    }
+
+    /* ==================== SIDEBAR ==================== */
+    .sidebar {
+      background: linear-gradient(180deg, rgba(11, 15, 23, 0.98) 0%, rgba(9, 12, 18, 0.99) 100%);
+      border-right: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+      user-select: none;
+      z-index: 2;
+    }
+
+    .sidebar-waves {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      height: 360px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .brand {
+      height: 66px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 0 18px;
+      border-bottom: 1px solid var(--border-subtle);
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: #ffffff;
+      position: relative;
+      z-index: 1;
+    }
+
+    .brand-logo { width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; }
+
+    .brand-badge {
+      margin-left: auto;
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: rgba(14, 165, 233, 0.15);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: var(--accent-sky);
+      letter-spacing: 0.04em;
+    }
+
+    .nav-list {
+      padding: 18px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      padding: 13px 22px;
+      color: var(--text-secondary);
+      text-decoration: none;
+      font-size: 13.5px;
+      font-weight: 500;
+      border-left: 3px solid transparent;
+      transition: all 0.18s ease;
+      cursor: pointer;
+    }
+
+    .nav-item:hover { background: rgba(14, 165, 233, 0.08); color: #ffffff; }
+
+    .nav-item.active {
+      background: linear-gradient(90deg, rgba(37, 99, 235, 0.25) 0%, rgba(14, 165, 233, 0.08) 85%, transparent 100%);
+      color: #ffffff;
+      font-weight: 600;
+      border-left: 3px solid var(--accent-sky);
+      border-radius: 0 10px 10px 0;
+      margin-right: 12px;
+      box-shadow: inset 0 1px 0 rgba(56, 189, 248, 0.25);
+    }
+
+    .nav-ico { width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; color: var(--text-muted); }
+    .nav-item.active .nav-ico { color: var(--accent-sky); }
+
+    .status-card {
+      margin: auto 14px 16px;
+      padding: 13px 15px;
+      background: rgba(15, 20, 30, 0.92);
+      border: 1px solid #243247;
+      border-radius: 10px;
+      font-size: 11.5px;
+      line-height: 1.55;
+      color: var(--text-secondary);
+      position: relative;
+      z-index: 1;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+    }
+
+    .status-online-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 600;
+      color: var(--accent-emerald);
+      margin-bottom: 5px;
+      font-size: 12px;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent-emerald);
+      box-shadow: 0 0 8px var(--accent-emerald);
+      animation: pulseDot 2s infinite;
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.65; transform: scale(0.92); }
+    }
+
+    .status-time {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: #e2e8f0;
+      font-weight: 500;
+      display: block;
+      margin-top: 2px;
+    }
+
+    .telemetry-eps {
+      margin-top: 8px;
+      padding-top: 7px;
+      border-top: 1px solid #1e293b;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--accent-sky);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    /* ==================== MAIN AREA ==================== */
+    .main-area { display: flex; flex-direction: column; min-width: 0; position: relative; z-index: 1; }
+
+    .topbar {
+      height: 66px;
+      padding: 0 24px;
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 16px;
+      background: rgba(9, 12, 18, 0.78);
+      backdrop-filter: blur(8px);
+    }
+
+    .mobile-menu-btn {
+      display: none;
+      margin-right: auto;
+      background: #141b28;
+      border: 1px solid var(--border-subtle);
+      color: #fff;
+      padding: 8px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .backend-badge {
+      margin-right: auto;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 5px 10px;
+      border-radius: 7px;
+      background: rgba(15, 20, 30, 0.9);
+      border: 1px solid #243247;
+      color: var(--text-secondary);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-ingest-log {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 15px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid rgba(16, 185, 129, 0.45);
+      color: #34d399;
+      font-weight: 600;
+      font-size: 12.5px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .btn-ingest-log:hover {
+      background: rgba(16, 185, 129, 0.22);
+      box-shadow: 0 0 18px rgba(16, 185, 129, 0.25);
+      transform: translateY(-1px);
+    }
+
+    .btn-ask-ai {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 18px;
+      border-radius: 999px;
+      background: rgba(14, 165, 233, 0.14);
+      border: 1px solid var(--accent-cyan);
+      color: var(--accent-sky);
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+      box-shadow: 0 0 16px rgba(14, 165, 233, 0.18);
+      transition: all 0.2s ease;
+    }
+
+    .btn-ask-ai:hover {
+      background: rgba(14, 165, 233, 0.25);
+      box-shadow: 0 0 22px rgba(56, 189, 248, 0.32);
+      transform: translateY(-1px);
+    }
+
+    .btn-icon-gear {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .btn-icon-gear:hover { background: #172031; color: #ffffff; }
+
+    .avatar-circle {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #2563eb 0%, #0284c7 100%);
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 14px rgba(37, 99, 235, 0.4);
+      cursor: pointer;
+    }
+
+    /* ==================== CONTENT & VIEWS ==================== */
+    .content-wrap {
+      padding: 20px 24px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      flex: 1;
+    }
+
+    .view-section { display: none; flex-direction: column; gap: 18px; }
+    .view-section.active-view { display: flex; }
+
+    .dashboard-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .title-block { display: flex; align-items: center; gap: 14px; }
+    .header-shield-wrap { width: 42px; height: 42px; display: flex; align-items: center; justify-content: center; }
+
+    .title-text h1 { font-size: 25px; font-weight: 700; letter-spacing: -0.02em; color: #ffffff; line-height: 1.15; }
+    .title-text p { font-size: 12.5px; color: var(--text-secondary); margin-top: 3px; }
+
+    .period-selector {
+      display: inline-flex;
+      align-items: center;
+      background: #0f141e;
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 3px;
+      gap: 2px;
+    }
+
+    .period-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 15px;
+      border: none;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.18s ease;
+    }
+
+    .period-btn:hover { color: #ffffff; background: #172031; }
+    .period-btn.active {
+      background: linear-gradient(180deg, #0ea5e9 0%, #2563eb 100%);
+      color: #ffffff;
+      font-weight: 600;
+      box-shadow: 0 2px 14px rgba(14, 165, 233, 0.35);
+    }
+
+    /* ==================== KPI CARDS ==================== */
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+
+    .kpi-card {
+      background: linear-gradient(155deg, rgba(17, 23, 35, 0.96) 0%, rgba(12, 16, 25, 0.99) 100%);
+      border: 1px solid var(--border-subtle);
+      border-top-color: #29364d;
+      border-radius: 12px;
+      padding: 16px 18px;
+      display: flex;
+      align-items: center;
+      gap: 15px;
+      position: relative;
+      overflow: hidden;
+      min-height: 98px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+      transition: border-color 0.2s ease, transform 0.2s ease;
+    }
+
+    .kpi-card:hover { border-color: var(--border-glow); transform: translateY(-1px); }
+    .kpi-wave-bg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; opacity: 0.45; z-index: 0; }
+    .kpi-icon-box { width: 44px; height: 44px; border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; position: relative; z-index: 1; }
+    .kpi-info { position: relative; z-index: 1; }
+    .kpi-label { font-size: 12px; color: var(--text-secondary); font-weight: 500; margin-bottom: 4px; }
+    .kpi-val-row { display: flex; align-items: baseline; gap: 8px; }
+    .kpi-value { font-family: var(--font-mono); font-size: 25px; font-weight: 700; color: #ffffff; letter-spacing: -0.02em; line-height: 1.1; }
+    .kpi-unit { font-family: var(--font-mono); font-size: 12.5px; font-weight: 600; color: var(--text-secondary); }
+    .kpi-delta { font-family: var(--font-mono); font-size: 11px; font-weight: 600; color: var(--accent-emerald); display: inline-flex; align-items: center; gap: 2px; }
+    .kpi-delta.warn { color: var(--color-high); }
+
+    /* ==================== MIDDLE & BOTTOM GRIDS ==================== */
+    .middle-grid { display: grid; grid-template-columns: minmax(0, 2.08fr) minmax(340px, 1fr); gap: 16px; }
+    .bottom-grid { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.38fr) minmax(0, 1.25fr); gap: 16px; }
+
+    .panel {
+      background: linear-gradient(165deg, rgba(15, 20, 30, 0.94) 0%, rgba(11, 15, 23, 0.97) 100%);
+      border: 1px solid var(--border-subtle);
+      border-top-color: #273449;
+      border-radius: 12px;
+      padding: 18px 20px;
+      min-width: 0;
+      box-shadow: 0 8px 26px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.03);
+      backdrop-filter: blur(6px);
+    }
+
+    .panel-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; gap: 10px; }
+    .panel-title { font-size: 15px; font-weight: 700; color: #ffffff; }
+    .panel-link { font-size: 12px; font-weight: 500; color: var(--accent-sky); text-decoration: none; cursor: pointer; }
+    .panel-link:hover { color: #7dd3fc; text-decoration: underline; }
+
+    .split-analytics { display: grid; grid-template-columns: 1fr 1.25fr; gap: 20px; align-items: stretch; }
+    .donut-section { display: flex; flex-direction: column; }
+    .donut-wrap { display: flex; align-items: center; justify-content: space-around; gap: 14px; flex: 1; padding-top: 6px; }
+    .donut-container { position: relative; width: 164px; height: 164px; flex-shrink: 0; }
+    .donut-center-label { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; }
+    .donut-center-label strong { font-family: var(--font-mono); font-size: 27px; font-weight: 700; color: #ffffff; line-height: 1.05; }
+    .donut-center-label span { font-size: 11.5px; color: var(--text-secondary); margin-top: 2px; }
+
+    .donut-legend { display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: #cbd5e1; }
+    .legend-item { display: flex; align-items: center; gap: 8px; white-space: nowrap; padding: 5px 8px; border-radius: 7px; border: 1px solid transparent; cursor: pointer; transition: all 0.16s ease; }
+    .legend-item:hover { background: rgba(30, 41, 59, 0.7); border-color: #2d3d56; }
+    .legend-item.active-filter { background: rgba(14, 165, 233, 0.15); border-color: var(--accent-cyan); color: #ffffff; }
+    .legend-swatch { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
+    .legend-val { font-family: var(--font-mono); font-size: 11.5px; margin-left: auto; padding-left: 10px; color: #ffffff; font-weight: 600; }
+    .legend-val small { color: var(--text-secondary); font-weight: 400; }
+
+    .temporal-section { border-left: 1px solid var(--border-subtle); padding-left: 20px; display: flex; flex-direction: column; }
+    .temporal-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; flex-wrap: wrap; gap: 8px; }
+    .temporal-legend { display: flex; align-items: center; gap: 14px; font-size: 11.5px; color: #cbd5e1; }
+    .temporal-legend span { display: inline-flex; align-items: center; gap: 6px; }
+    .chart-box { position: relative; flex: 1; min-height: 185px; display: flex; flex-direction: column; justify-content: flex-end; padding-left: 26px; }
+    .y-axis { position: absolute; left: 0; top: 6px; bottom: 22px; display: flex; flex-direction: column; justify-content: space-between; font-family: var(--font-mono); font-size: 10.5px; color: var(--text-secondary); text-align: right; width: 18px; }
+    .bars-area { height: 156px; display: flex; align-items: flex-end; gap: 5px; border-bottom: 1px solid #263348; background-image: linear-gradient(to top, rgba(38, 51, 72, 0.35) 1px, transparent 1px); background-size: 100% 52px; padding: 0 4px; }
+    .bar-col { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; gap: 1.5px; min-width: 4px; cursor: pointer; }
+    .bar-seg { width: 100%; border-radius: 2px 2px 0 0; transition: height 0.35s ease, opacity 0.2s ease; }
+    .x-axis { display: flex; justify-content: space-between; padding: 6px 4px 0; font-family: var(--font-mono); font-size: 10.5px; color: var(--text-secondary); }
+
+    /* Incidentes */
+    .incident-list { display: flex; flex-direction: column; gap: 2px; }
+    .incident-row {
+      display: grid;
+      grid-template-columns: 62px minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 11px;
+      padding: 10px 8px;
+      border-bottom: 1px solid #1a2333;
+      cursor: pointer;
+      border-radius: 8px;
+      transition: background 0.16s ease;
+    }
+    .incident-row:last-child { border-bottom: none; }
+    .incident-row:hover { background: rgba(14, 165, 233, 0.09); }
+    .incident-row.selected-ctx { background: rgba(37, 99, 235, 0.16); outline: 1px solid rgba(56, 189, 248, 0.4); }
+
+    .sev-pill { padding: 5px 6px; border-radius: 6px; text-align: center; font-size: 11px; font-weight: 700; color: #090c12; }
+    .sev-critical { background: var(--color-critical); color: #ffffff; }
+    .sev-high { background: var(--color-high); color: #090c12; }
+    .sev-medium { background: var(--color-medium); color: #090c12; }
+    .sev-low { background: var(--color-low); color: #090c12; }
+
+    .inc-title-line { display: flex; align-items: center; gap: 6px; min-width: 0; }
+    .inc-title { font-size: 12.8px; font-weight: 600; color: #f8fafc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .mitre-tag { font-family: var(--font-mono); font-size: 10px; font-weight: 600; padding: 1px 6px; border-radius: 4px; background: rgba(168, 85, 247, 0.15); border: 1px solid rgba(168, 85, 247, 0.35); color: #d8b4fe; flex-shrink: 0; }
+    .inc-meta { font-family: var(--font-mono); font-size: 11px; color: var(--text-secondary); margin-top: 3px; }
+    .inc-right-col { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+    .inc-id { font-family: var(--font-mono); font-size: 11.5px; font-weight: 600; color: var(--accent-sky); }
+
+    .quick-triage { display: none; align-items: center; gap: 4px; }
+    .incident-row:hover .quick-triage { display: flex; }
+    .incident-row:hover .inc-id { display: none; }
+
+    .triage-btn {
+      font-size: 10px;
+      font-weight: 600;
+      padding: 3px 7px;
+      border-radius: 5px;
+      border: 1px solid #2b3a52;
+      background: #131b29;
+      color: #e2e8f0;
+      cursor: pointer;
+    }
+    .triage-btn:hover { background: var(--accent-cobalt); border-color: var(--accent-sky); color: #ffffff; }
+    .triage-btn.isolate:hover { background: #b91c1c; border-color: #f87171; }
+
+    /* Top Assets */
+    .assets-table-head { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--text-secondary); padding-bottom: 8px; border-bottom: 1px solid var(--border-subtle); }
+    .asset-list { display: flex; flex-direction: column; }
+    .asset-row { display: grid; grid-template-columns: 20px minmax(115px, 1.3fr) minmax(65px, 1fr) 28px; align-items: center; gap: 10px; padding: 9px 6px; border-bottom: 1px solid #1a2333; font-size: 12px; border-radius: 7px; cursor: pointer; }
+    .asset-row:hover { background: rgba(14, 165, 233, 0.09); }
+    .asset-row:last-child { border-bottom: none; }
+    .asset-name-wrap { display: flex; align-items: center; gap: 6px; min-width: 0; }
+    .asset-name { font-family: var(--font-mono); color: #e2e8f0; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .tier-badge { font-family: var(--font-mono); font-size: 9px; font-weight: 700; padding: 1px 5px; border-radius: 4px; flex-shrink: 0; text-transform: uppercase; }
+    .tier-1 { background: rgba(239, 68, 68, 0.16); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.35); }
+    .tier-2 { background: rgba(234, 179, 8, 0.16); color: #fde047; border: 1px solid rgba(234, 179, 8, 0.35); }
+    .tier-3 { background: rgba(56, 189, 248, 0.14); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.3); }
+    .asset-track { height: 7px; background: #172031; border-radius: 99px; overflow: hidden; }
+    .asset-fill { height: 100%; border-radius: 99px; transition: width 0.4s ease; }
+    .asset-count { font-family: var(--font-mono); text-align: right; font-weight: 600; color: #ffffff; }
+
+    /* Response Metrics */
+    .metrics-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; height: calc(100% - 34px); }
+    .metric-box { background: rgba(20, 27, 40, 0.88); border: 1px solid #223047; border-radius: 10px; padding: 14px 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 8px; }
+    .metric-ico-circle { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+    .metric-name { font-size: 11px; color: var(--text-secondary); line-height: 1.25; min-height: 26px; display: flex; align-items: center; }
+    .metric-val { font-family: var(--font-mono); font-size: 17px; font-weight: 700; color: #ffffff; }
+    .metric-delta { font-family: var(--font-mono); font-size: 11px; font-weight: 600; color: var(--accent-emerald); }
+
+    /* AI Assistant */
+    .ai-panel { display: flex; flex-direction: column; justify-content: space-between; }
+    .ai-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+    .ai-header-left { display: flex; align-items: center; gap: 8px; }
+    .ai-context-pill { font-family: var(--font-mono); font-size: 10px; font-weight: 600; padding: 3px 8px; border-radius: 999px; background: rgba(37, 99, 235, 0.18); border: 1px solid rgba(56, 189, 248, 0.38); color: var(--accent-sky); white-space: nowrap; }
+    .ai-chat-area { display: flex; flex-direction: column; gap: 8px; max-height: 240px; overflow-y: auto; padding-right: 4px; }
+    .ai-greeting-row { display: flex; align-items: flex-start; gap: 10px; }
+    .bot-avatar { width: 34px; height: 34px; border-radius: 10px; background: rgba(14, 165, 233, 0.14); border: 1px solid rgba(56, 189, 248, 0.35); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .chat-bubble { background: #151d2b; border: 1px solid #243247; border-radius: 10px; padding: 8px 12px; font-size: 12px; color: #e2e8f0; flex: 1; white-space: pre-wrap; word-break: break-word; }
+    .chat-bubble.user { background: rgba(37, 99, 235, 0.22); border-color: rgba(56, 189, 248, 0.45); align-self: flex-end; max-width: 88%; }
+    .chat-bubble.thinking { opacity: 0.75; font-style: italic; }
+    .chat-engine { font-family: var(--font-mono); font-size: 9.5px; color: #38bdf8; margin-top: 4px; }
+    .chat-hint { font-size: 10.5px; color: var(--text-muted); padding-left: 44px; }
+    .suggestions-wrap { display: flex; flex-wrap: wrap; gap: 6px; padding-left: 44px; }
+    .suggest-chip { background: #131a27; border: 1px solid #26354d; border-radius: 999px; padding: 5px 11px; font-size: 11px; color: #cbd5e1; cursor: pointer; }
+    .suggest-chip:hover { background: rgba(14, 165, 233, 0.18); border-color: var(--accent-cyan); color: #ffffff; }
+    .ai-input-form { display: flex; align-items: center; gap: 8px; margin-top: 10px; background: #0b0f17; border: 1px solid #26354d; border-radius: 10px; padding: 5px 6px 5px 12px; }
+    .ai-input-form input { flex: 1; min-width: 0; background: transparent; border: none; outline: none; color: #ffffff; font-family: inherit; font-size: 12.5px; }
+    .btn-send-ai { width: 30px; height: 30px; border-radius: 7px; border: none; background: linear-gradient(135deg, #0ea5e9 0%, #2563eb 100%); color: #ffffff; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+
+    /* ==================== SUB-VIEWS ==================== */
+    .toolbar-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .input-dark, .select-dark {
+      background: #0b0f17; border: 1px solid #26354d; border-radius: 8px; padding: 8px 12px;
+      color: #f8fafc; font-family: inherit; font-size: 12.5px; outline: none;
+    }
+    .input-dark:focus, .select-dark:focus { border-color: var(--accent-cyan); }
+
+    .soc-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    .soc-table th { text-align: left; padding: 10px 12px; color: var(--text-secondary); font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; border-bottom: 1px solid var(--border-subtle); }
+    .soc-table td { padding: 12px; border-bottom: 1px solid #161f2e; color: #e2e8f0; vertical-align: middle; }
+    .soc-table tr:hover td { background: rgba(14, 165, 233, 0.06); }
+
+    .status-pill { font-family: var(--font-mono); font-size: 10.5px; padding: 3px 8px; border-radius: 999px; font-weight: 600; }
+    .st-pending { background: rgba(234, 179, 8, 0.16); color: #fde047; border: 1px solid rgba(234, 179, 8, 0.35); }
+    .st-progress { background: rgba(56, 189, 248, 0.16); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.35); }
+    .st-resolved { background: rgba(16, 185, 129, 0.16); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.35); }
+
+    .mitre-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+    .mitre-card { background: #0f141e; border: 1px solid #223047; border-radius: 10px; padding: 14px; display: flex; flex-direction: column; gap: 8px; }
+    .mitre-card:hover { border-color: var(--accent-cyan); }
+
+    .form-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .field-group { display: flex; flex-direction: column; gap: 6px; }
+    .field-group label { font-size: 11.5px; color: var(--text-secondary); font-weight: 600; }
+
+    /* ==================== FOOTER & MODALS ==================== */
+    .toast-banner {
+      position: fixed; bottom: 54px; right: 24px; background: #131b29; border: 1px solid var(--accent-cyan);
+      color: #f8fafc; padding: 10px 16px; border-radius: 10px; font-size: 12.5px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65); z-index: 120; display: none; align-items: center; gap: 8px;
+    }
+    .toast-banner.show { display: flex; animation: modalIn 0.2s ease; }
+
+    .footer-bar {
+      margin-top: auto; padding: 12px 24px; border-top: 1px solid var(--border-subtle);
+      background: rgba(9, 12, 18, 0.88); display: flex; align-items: center; justify-content: space-between;
+      flex-wrap: wrap; gap: 14px; font-size: 12px; color: var(--text-secondary);
+    }
+    .footer-group { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+    .footer-sep { width: 1px; height: 16px; background: var(--border-subtle); }
+    .source-tag { display: inline-flex; align-items: center; gap: 6px; color: #e2e8f0; }
+    .dot-indicator { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(4, 7, 13, 0.8); backdrop-filter: blur(5px);
+      display: none; align-items: center; justify-content: center; z-index: 100; padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      background: linear-gradient(165deg, #151d2c 0%, #0d121c 100%); border: 1px solid #28364f;
+      border-radius: 14px; max-width: 660px; width: 100%; max-height: 90vh; overflow-y: auto;
+      padding: 22px 24px; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.78); animation: modalIn 0.2s ease;
+    }
+    .modal-card.compact { max-width: 480px; }
+    @keyframes modalIn { from { opacity: 0; transform: translateY(10px) scale(0.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+
+    .modal-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+    .modal-close { background: #1a2334; border: 1px solid #2b3a52; color: #cbd5e1; width: 30px; height: 30px; border-radius: 8px; cursor: pointer; font-size: 16px; }
+    .modal-body-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 14px 0; background: #0b0f17; border: 1px solid var(--border-subtle); border-radius: 10px; padding: 12px; font-size: 12px; }
+    .modal-body-grid div span { display: block; color: var(--text-muted); font-size: 11px; }
+    .modal-body-grid div strong { font-family: var(--font-mono); color: #ffffff; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
+
+    .btn-primary { background: linear-gradient(180deg, #0ea5e9 0%, #2563eb 100%); border: none; color: #ffffff; padding: 8px 16px; border-radius: 8px; font-weight: 600; cursor: pointer; }
+    .btn-secondary { background: #172031; border: 1px solid #2b3a52; color: #e2e8f0; padding: 8px 14px; border-radius: 8px; cursor: pointer; }
+
+    .killchain-box { margin: 14px 0; padding: 12px; background: #0b0f17; border: 1px solid var(--border-subtle); border-radius: 10px; }
+    .section-mini-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-secondary); margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between; }
+    .killchain-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+    .kc-step { background: #131a27; border: 1px solid #243247; border-radius: 8px; padding: 8px 9px; }
+    .kc-step.alert-step { border-color: rgba(239, 68, 68, 0.55); background: rgba(239, 68, 68, 0.08); }
+    .kc-time { font-family: var(--font-mono); font-size: 10px; color: var(--accent-sky); display: block; margin-bottom: 3px; }
+    .kc-title { font-size: 11px; font-weight: 600; color: #f8fafc; line-height: 1.25; }
+
+    .raw-log-viewer { background: #070a0f; border: 1px solid #1e293b; border-radius: 8px; padding: 10px 12px; font-family: var(--font-mono); font-size: 11px; line-height: 1.55; color: #cbd5e1; overflow-x: auto; white-space: pre-wrap; word-break: break-all; margin-bottom: 14px; }
+    .hl-ip { color: #38bdf8; font-weight: 600; }
+    .hl-danger { background: rgba(239, 68, 68, 0.22); color: #fca5a5; padding: 1px 4px; border-radius: 3px; font-weight: 600; }
+    .hl-warn { color: #fde047; font-weight: 600; }
+
+    .playbook-list { display: flex; flex-direction: column; gap: 7px; margin-bottom: 14px; }
+    .playbook-item { display: flex; align-items: flex-start; gap: 9px; background: #0f141e; border: 1px solid #1e293b; border-radius: 8px; padding: 8px 11px; font-size: 12px; color: #e2e8f0; cursor: pointer; }
+    .playbook-item.checked { background: rgba(16, 185, 129, 0.08); border-color: rgba(16, 185, 129, 0.4); color: #a7f3d0; }
+    .playbook-item input[type="checkbox"] { accent-color: #10b981; margin-top: 2px; width: 14px; height: 14px; }
+
+    .notes-list { display: flex; flex-direction: column; gap: 7px; margin-bottom: 8px; }
+    .note-item { background: #0f141e; border: 1px solid #1e293b; border-left: 3px solid #0ea5e9; border-radius: 8px; padding: 8px 11px; }
+    .note-meta { font-family: var(--font-mono); font-size: 10.5px; color: var(--accent-sky); margin-bottom: 3px; }
+    .note-text { font-size: 12px; color: #e2e8f0; white-space: pre-wrap; word-break: break-word; }
+    .note-empty { color: var(--text-muted); font-size: 12px; font-style: italic; }
+    #noteInput { min-height: 64px; font-family: inherit; }
+
+    .log-dropzone { border: 1.5px dashed #334155; border-radius: 10px; padding: 16px; text-align: center; background: #0b0f17; color: var(--text-secondary); font-size: 12px; margin-bottom: 12px; cursor: pointer; }
+    .log-dropzone.dragover { border-color: var(--accent-emerald); background: rgba(16, 185, 129, 0.07); color: #ffffff; }
+    .log-textarea { width: 100%; min-height: 110px; background: #070a0f; border: 1px solid #26354d; border-radius: 8px; padding: 10px; color: #e2e8f0; font-family: var(--font-mono); font-size: 11.5px; resize: vertical; outline: none; }
+
+    @media (max-width: 1280px) {
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .middle-grid { grid-template-columns: 1fr; }
+      .bottom-grid { grid-template-columns: 1fr 1fr; }
+      .ai-panel { grid-column: span 2; }
+    }
+
+    @media (max-width: 860px) {
+      .app-shell { grid-template-columns: 1fr; }
+      .sidebar { position: fixed; left: -250px; top: 0; bottom: 0; width: 240px; transition: left 0.25s ease; z-index: 50; }
+      .sidebar.open { left: 0; }
+      .mobile-menu-btn { display: inline-flex; align-items: center; gap: 6px; }
+      .split-analytics { grid-template-columns: 1fr; }
+      .temporal-section { border-left: none; padding-left: 0; border-top: 1px solid var(--border-subtle); padding-top: 16px; }
+      .bottom-grid { grid-template-columns: 1fr; }
+      .ai-panel { grid-column: auto; }
+      .form-grid-2 { grid-template-columns: 1fr; }
+    }
+
+    .login-overlay { position:fixed; inset:0; z-index:9999; display:flex; align-items:center; justify-content:center; background:rgba(5,8,13,.94); backdrop-filter:blur(8px); }
+    .login-overlay.hidden { display:none; }
+    .login-card { width:min(420px,92vw); background:#0d131d; border:1px solid #2b3a52; border-radius:16px; padding:28px; box-shadow:0 24px 70px rgba(0,0,0,.75); }
+    .login-card h1 { font-size:19px; color:#fff; margin-bottom:6px; }
+    .login-card > p { font-size:12px; color:var(--text-muted); margin-bottom:18px; }
+    .login-card label { display:block; font-size:11px; color:var(--text-secondary); margin:12px 0 5px; }
+    .login-card input { width:100%; box-sizing:border-box; }
+    .login-card .btn-primary { width:100%; margin-top:18px; }
+    .login-error { color:#f87171; font-size:12px; margin-top:12px; min-height:16px; }
+    .login-hint { font-size:11px !important; color:#64748b !important; margin-top:14px !important; margin-bottom:0 !important; line-height:1.6; }
+    .user-chip { display:flex; align-items:center; gap:7px; flex-wrap:wrap; font-size:11px; color:var(--text-secondary); background:#0b0f17; border:1px solid var(--border-subtle); border-radius:8px; padding:8px 10px; margin-top:10px; }
+    .user-chip button { margin-left:auto; background:#1a2334; border:1px solid #2b3a52; color:#cbd5e1; border-radius:6px; font-size:10px; padding:3px 8px; cursor:pointer; }
+  </style>
+</head>
+<body>
+  <canvas class="bg-ambient-canvas" id="bgAmbientCanvas"></canvas>
+
+  <div class="login-overlay" id="loginOverlay">
+    <form class="login-card" id="loginForm">
+      <h1>AI-SOC Assistant · Acceso local</h1>
+      <p>Toda ingesta, decisión y cierre queda atribuido a tu usuario.</p>
+      <label for="loginUser">Usuario</label>
+      <input type="text" id="loginUser" class="input-dark mono" autocomplete="username" />
+      <label for="loginPass">Contraseña</label>
+      <input type="password" id="loginPass" class="input-dark" autocomplete="current-password" />
+      <button type="submit" class="btn-primary">Ingresar</button>
+      <div class="login-error" id="loginError"></div>
+      <p class="login-hint">Las credenciales las entrega el administrador local. No están visibles en esta pantalla.</p>
+    </form>
+  </div>
+
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-logo">
+          <svg width="26" height="26" viewBox="0 0 28 28" fill="none">
+            <path d="M14 2.5L4.5 6.8V13.6C4.5 19.7 8.55 25.35 14 26.8C19.45 25.35 23.5 19.7 23.5 13.6V6.8L14 2.5Z" fill="url(#brandShieldGrad)" stroke="#7dd3fc" stroke-width="1.3"/>
+            <path d="M10.2 14.2L12.8 16.8L18.2 11.4" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+            <defs>
+              <linearGradient id="brandShieldGrad" x1="4.5" y1="2.5" x2="23.5" y2="26.8" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#38bdf8"/>
+                <stop offset="1" stop-color="#2563eb"/>
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
+        <span>AI-SOC Assistant</span>
+        <span class="brand-badge">L1 OPS</span>
+      </div>
+
+      <nav class="nav-list" id="navList">
+        <a class="nav-item active" data-section="Dashboard">
+          <span class="nav-ico">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 3L3 10.5V20a1 1 0 001 1h5v-6h6v6h5a1 1 0 001-1v-9.5L12 3z"/>
+            </svg>
+          </span>
+          <span>Dashboard</span>
+        </a>
+        <a class="nav-item" data-section="Investigaciones">
+          <span class="nav-ico">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="7"/>
+              <line x1="20" y1="20" x2="16.2" y2="16.2"/>
+            </svg>
+          </span>
+          <span>Investigaciones</span>
+        </a>
+        <a class="nav-item" data-section="Threat Intelligence">
+          <span class="nav-ico">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+              <path d="M12 8v4"/>
+              <circle cx="12" cy="16" r="1" fill="currentColor"/>
+            </svg>
+          </span>
+          <span>Threat Intelligence</span>
+        </a>
+        <a class="nav-item" data-section="Context Memory">
+          <span class="nav-ico">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="12 2 2 7 12 12 22 7 12 2"/>
+              <polyline points="2 12 12 17 22 12"/>
+              <polyline points="2 17 12 22 22 17"/>
+            </svg>
+          </span>
+          <span>Context Memory</span>
+        </a>
+        <a class="nav-item" data-section="Informes">
+          <span class="nav-ico">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+              <polyline points="14 2 14 8 20 8"/>
+              <line x1="16" y1="13" x2="8" y2="13"/>
+              <line x1="16" y1="17" x2="8" y2="17"/>
+            </svg>
+          </span>
+          <span>Informes</span>
+        </a>
+        <a class="nav-item" data-section="Configuración">
+          <span class="nav-ico">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="3"/>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+            </svg>
+          </span>
+          <span>Configuración</span>
+        </a>
+      </nav>
+
+      <svg class="sidebar-waves" viewBox="0 0 240 360" fill="none" preserveAspectRatio="none">
+        <defs>
+          <radialGradient id="sidebarGlow" cx="35%" cy="72%" r="65%">
+            <stop offset="0%" stop-color="#0ea5e9" stop-opacity="0.18"/>
+            <stop offset="55%" stop-color="#10b981" stop-opacity="0.08"/>
+            <stop offset="100%" stop-color="#090c12" stop-opacity="0"/>
+          </radialGradient>
+          <pattern id="cyberGrid" width="24" height="24" patternUnits="userSpaceOnUse">
+            <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#38bdf8" stroke-opacity="0.08" stroke-width="0.8"/>
+          </pattern>
+        </defs>
+        <rect x="0" y="60" width="240" height="300" fill="url(#sidebarGlow)"/>
+        <rect x="0" y="120" width="240" height="240" fill="url(#cyberGrid)"/>
+        <path d="M0 190 L60 190 L85 165 L155 165 L180 190 L240 190" stroke="#38bdf8" stroke-opacity="0.25" stroke-width="1.1"/>
+        <path d="M0 225 L45 225 L75 255 L165 255 L195 225 L240 225" stroke="#10b981" stroke-opacity="0.24" stroke-width="1"/>
+        <circle cx="85" cy="165" r="2.5" fill="#38bdf8" fill-opacity="0.55"/>
+        <circle cx="165" cy="255" r="2.5" fill="#10b981" fill-opacity="0.5"/>
+      </svg>
+
+      <div class="status-card">
+        <div class="status-online-row">
+          <span class="status-dot"></span>
+          <span>Sistema Online</span>
+        </div>
+        <div>Última actualización:</div>
+        <span class="status-time" id="lastUpdateTime">27/11/2026 15:45:00</span>
+        <div class="telemetry-eps">
+          <span id="sidebarEpsText">EPS: 42 eventos/s</span>
+          <span id="sidebarBatchText" style="color:#10b981;">SQLite Sync</span>
+        </div>
+      </div>
+      <div class="user-chip">
+        <span class="dot-indicator" style="background:#10b981;"></span>
+        <span id="sessionUser">Sin sesión</span>
+        <span class="mono" id="sessionRole" style="color:#38bdf8;"></span>
+        <button type="button" id="logoutBtn">Salir</button>
+      </div>
+    </aside>
+
+    <div class="main-area">
+      <header class="topbar">
+        <button class="mobile-menu-btn" id="mobileMenuBtn">☰ Menú</button>
+
+        <div class="backend-badge" id="backendStatusBadge">
+          <span class="dot-indicator" style="background:#eab308;"></span>
+          <span>Conectando API...</span>
+        </div>
+
+        <button class="btn-ingest-log" id="topIngestBtn" title="Cargar o pegar logs para análisis en vivo">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="17 8 12 3 7 8"/>
+            <line x1="12" y1="3" x2="12" y2="15"/>
+          </svg>
+          <span>+ Ingestar Log</span>
+        </button>
+
+        <button class="btn-ask-ai" id="topAskAiBtn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="#38bdf8">
+            <path d="M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H8l-4 4V6a2 2 0 0 1 2-2zm3 5v2h10V9H7zm0 4v2h7v-2H7z"/>
+          </svg>
+          <span>Ask AI</span>
+        </button>
+
+        <button class="btn-icon-gear" title="Configuración" id="topGearBtn">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.488.488 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l-2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/>
+          </svg>
+        </button>
+
+        <div class="avatar-circle" id="topAvatar" title="Analista SOC · AH">AH</div>
+      </header>
+
+      <main class="content-wrap">
+        <section class="dashboard-header">
+          <div class="title-block">
+            <div class="header-shield-wrap">
+              <svg width="38" height="38" viewBox="0 0 38 38" fill="none">
+                <path d="M19 3.5L6.5 9V18.2C6.5 26.3 11.8 33.8 19 35.8C26.2 33.8 31.5 26.3 31.5 18.2V9L19 3.5Z" fill="url(#mainShieldGrad)" stroke="#7dd3fc" stroke-width="1.5"/>
+                <path d="M14 19.2L17.5 22.7L24.8 15.4" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+                <defs>
+                  <linearGradient id="mainShieldGrad" x1="6.5" y1="3.5" x2="31.5" y2="35.8" gradientUnits="userSpaceOnUse">
+                    <stop stop-color="#38bdf8"/>
+                    <stop offset="1" stop-color="#2563eb"/>
+                  </linearGradient>
+                </defs>
+              </svg>
+            </div>
+            <div class="title-text">
+              <h1 id="pageMainTitle">SOC Operations Dashboard</h1>
+              <p id="pageSubTitle">Resumen general de incidentes, triaje L1 y actividad del sistema</p>
+            </div>
+          </div>
+
+          <div class="period-selector" id="periodSelector">
+            <button class="period-btn active" data-period="24h">Últimas 24h</button>
+            <button class="period-btn" data-period="7d">7 días</button>
+            <button class="period-btn" data-period="30d">30 días</button>
+            <button class="period-btn" data-period="all">Todas</button>
+          </div>
+        </section>
+
+        <!-- ==================== VISTA 1: DASHBOARD PRINCIPAL ==================== -->
+        <div class="view-section active-view" id="view-Dashboard">
+          <section class="kpi-grid">
+            <div class="kpi-card">
+              <svg class="kpi-wave-bg" viewBox="0 0 300 100" fill="none" preserveAspectRatio="none"><path d="M120 98 C 175 65, 230 92, 305 58" stroke="#0ea5e9" stroke-opacity="0.32" stroke-width="0.9"/></svg>
+              <div class="kpi-icon-box">
+                <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
+                  <path d="M8 4H20L26 10V26C26 27.1 25.1 28 24 28H8C6.9 28 6 27.1 6 26V6C6 4.9 6.9 4 8 4Z" fill="#38bdf8"/>
+                  <rect x="10" y="14" width="11" height="2" rx="1" fill="#090c12"/>
+                  <rect x="10" y="19" width="8" height="2" rx="1" fill="#090c12"/>
+                </svg>
+              </div>
+              <div class="kpi-info">
+                <div class="kpi-label">Eventos Procesados</div>
+                <div class="kpi-val-row">
+                  <span class="kpi-value" id="kpiEvents">12.480</span>
+                  <span class="kpi-delta" id="kpiEventsDelta">+4.2%</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="kpi-card">
+              <svg class="kpi-wave-bg" viewBox="0 0 300 100" fill="none" preserveAspectRatio="none"><path d="M120 98 C 175 65, 230 92, 305 58" stroke="#ef4444" stroke-opacity="0.28" stroke-width="0.9"/></svg>
+              <div class="kpi-icon-box">
+                <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
+                  <path d="M14.3 5.2L3.5 24C2.7 25.3 3.7 27 5.2 27H26.8C28.3 27 29.3 25.3 28.5 24L17.7 5.2C16.9 3.9 15.1 3.9 14.3 5.2Z" fill="#ef4444"/>
+                  <rect x="15" y="11" width="2.2" height="8" rx="1.1" fill="#ffffff"/>
+                  <circle cx="16.1" cy="22.3" r="1.4" fill="#ffffff"/>
+                </svg>
+              </div>
+              <div class="kpi-info">
+                <div class="kpi-label">Incidentes Detectados</div>
+                <div class="kpi-val-row">
+                  <span class="kpi-value" id="kpiIncidents">42</span>
+                  <span class="kpi-delta warn" id="kpiIncDelta">↑ +8%</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="kpi-card">
+              <svg class="kpi-wave-bg" viewBox="0 0 300 100" fill="none" preserveAspectRatio="none"><path d="M120 98 C 175 65, 230 92, 305 58" stroke="#f97316" stroke-opacity="0.3" stroke-width="0.9"/></svg>
+              <div class="kpi-icon-box">
+                <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
+                  <path d="M16.5 3.5C17.2 8.2 13.5 10.8 13.5 15.2C13.5 17.5 15.2 19.2 17.3 19.2C19.6 19.2 21.2 17.2 20.5 14.2C23.8 16.3 25.8 19.8 25.2 23.6C24.5 27.6 20.8 29.5 16.2 29.5C10.8 29.5 6.8 25.4 6.8 20.1C6.8 14.3 11.4 9.2 16.5 3.5Z" fill="#f97316"/>
+                </svg>
+              </div>
+              <div class="kpi-info">
+                <div class="kpi-label">Críticos</div>
+                <div class="kpi-val-row">
+                  <span class="kpi-value" id="kpiCritical">7</span>
+                  <span class="kpi-delta warn" id="kpiCritDelta">↑ +2%</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="kpi-card">
+              <svg class="kpi-wave-bg" viewBox="0 0 300 100" fill="none" preserveAspectRatio="none"><path d="M120 98 C 175 65, 230 92, 305 58" stroke="#10b981" stroke-opacity="0.3" stroke-width="0.9"/></svg>
+              <div class="kpi-icon-box">
+                <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
+                  <circle cx="16" cy="16" r="11.5" stroke="#10b981" stroke-width="2.6" fill="rgba(16, 185, 129, 0.14)"/>
+                  <path d="M16 9.5V16.2L20.5 18.8" stroke="#6ee7b7" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </div>
+              <div class="kpi-info">
+                <div class="kpi-label">TTI Promedio</div>
+                <div class="kpi-val-row">
+                  <span class="kpi-value" id="kpiTti">8.7</span>
+                  <span class="kpi-unit">min</span>
+                  <span class="kpi-delta" id="kpiTtiDelta">↓ -14%</span>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="middle-grid">
+            <div class="panel">
+              <div class="split-analytics">
+                <div class="donut-section">
+                  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+                    <h2 class="panel-title">Distribución de Investigaciones</h2>
+                    <span id="filterResetHint" style="font-size:11px;color:var(--accent-sky);cursor:pointer;display:none;">Limpiar filtro</span>
+                  </div>
+                  <div class="donut-wrap">
+                    <div class="donut-container">
+                      <svg width="164" height="164" viewBox="0 0 164 164">
+                        <g transform="rotate(-90 82 82)">
+                          <circle cx="82" cy="82" r="64" fill="none" stroke="#1e293b" stroke-width="22"/>
+                          <circle cx="82" cy="82" r="64" fill="none" stroke="#ef4444" stroke-width="22" stroke-dasharray="96.5 402.1" stroke-dashoffset="0"/>
+                          <circle cx="82" cy="82" r="64" fill="none" stroke="#eab308" stroke-width="22" stroke-dasharray="80.4 402.1" stroke-dashoffset="-96.5"/>
+                          <circle cx="82" cy="82" r="64" fill="none" stroke="#10b981" stroke-width="22" stroke-dasharray="172.9 402.1" stroke-dashoffset="-176.9"/>
+                          <circle cx="82" cy="82" r="64" fill="none" stroke="#a855f7" stroke-width="22" stroke-dasharray="52.3 402.1" stroke-dashoffset="-349.8"/>
+                        </g>
+                      </svg>
+                      <div class="donut-center-label">
+                        <strong id="donutTotal">221</strong>
+                        <span>Total</span>
+                      </div>
+                    </div>
+
+                    <div class="donut-legend" id="donutLegend">
+                      <div class="legend-item" data-cat="mal"><span class="legend-swatch" style="background:#ef4444;"></span><span>Maliciosas</span><span class="legend-val" id="legMalicious">52 <small>(24%)</small></span></div>
+                      <div class="legend-item" data-cat="sus"><span class="legend-swatch" style="background:#eab308;"></span><span>Sospechosas</span><span class="legend-val" id="legSuspicious">45 <small>(20%)</small></span></div>
+                      <div class="legend-item" data-cat="ben"><span class="legend-swatch" style="background:#10b981;"></span><span>Benignas</span><span class="legend-val" id="legBenign">94 <small>(43%)</small></span></div>
+                      <div class="legend-item" data-cat="inc"><span class="legend-swatch" style="background:#a855f7;"></span><span>Inconclusas</span><span class="legend-val" id="legInconclusive">30 <small>(13%)</small></span></div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="temporal-section">
+                  <div class="temporal-top">
+                    <h2 class="panel-title">Actividad Temporal</h2>
+                    <div class="temporal-legend">
+                      <span><i class="legend-swatch" style="background:#ef4444"></i>Maliciosas</span>
+                      <span><i class="legend-swatch" style="background:#eab308"></i>Sospechosas</span>
+                      <span><i class="legend-swatch" style="background:#10b981"></i>Benignas</span>
+                    </div>
+                  </div>
+                  <div class="chart-box">
+                    <div class="y-axis"><span>30</span><span>20</span><span>10</span><span>0</span></div>
+                    <div class="bars-area" id="temporalBars"></div>
+                    <div class="x-axis"><span>00h</span><span>04h</span><span>08h</span><span>12h</span><span>16h</span><span>20h</span></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-header">
+                <h2 class="panel-title">Investigaciones Pendientes</h2>
+                <a class="panel-link" data-jump="Investigaciones">Ver todas →</a>
+              </div>
+              <div class="incident-list" id="incidentList"></div>
+            </div>
+          </section>
+
+          <section class="bottom-grid">
+            <div class="panel">
+              <div class="panel-header">
+                <h2 class="panel-title">Top Assets</h2>
+                <a class="panel-link" data-jump="Context Memory">Ver detalles →</a>
+              </div>
+              <div class="assets-table-head"><span>Activo</span><span>Alertas</span></div>
+              <div class="asset-list" id="assetList"></div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-header">
+                <h2 class="panel-title">Response Metrics</h2>
+                <a class="panel-link" data-jump="Informes">Ver historial →</a>
+              </div>
+              <div class="metrics-grid">
+                <div class="metric-box"><div class="metric-ico-circle" style="background:rgba(14,165,233,0.14);color:#38bdf8;">⏱</div><div class="metric-name">Time to Detect</div><div class="metric-val" id="mDetect">4.3 min</div><div class="metric-delta" id="mDetectDelta">↓ -20%</div></div>
+                <div class="metric-box"><div class="metric-ico-circle" style="background:rgba(37,99,235,0.16);color:#60a5fa;">🛡</div><div class="metric-name">Time to Acknowledge</div><div class="metric-val" id="mAck">1.8 min</div><div class="metric-delta" id="mAckDelta">↓ -18%</div></div>
+                <div class="metric-box"><div class="metric-ico-circle" style="background:rgba(168,85,247,0.16);color:#c084fc;">🔍</div><div class="metric-name">Time to Investigate</div><div class="metric-val" id="mInv">6.7 min</div><div class="metric-delta" id="mInvDelta">↓ -12%</div></div>
+                <div class="metric-box"><div class="metric-ico-circle" style="background:rgba(16,185,129,0.16);color:#10b981;">✓</div><div class="metric-name">Time to Resolve</div><div class="metric-val" id="mRes">15.2 min</div><div class="metric-delta" id="mResDelta">↓ -10%</div></div>
+              </div>
+            </div>
+
+            <div class="panel ai-panel">
+              <div>
+                <div class="ai-header">
+                  <div class="ai-header-left">
+                    <span style="color:#38bdf8;font-size:16px;">✦</span>
+                    <h2 class="panel-title">AI Investigation Assistant</h2>
+                  </div>
+                  <span class="ai-context-pill" id="aiContextPill">Contexto: INV-001</span>
+                </div>
+                <div class="ai-chat-area" id="aiChatArea">
+                  <div class="ai-greeting-row">
+                    <div class="bot-avatar">🤖</div>
+                    <div class="chat-bubble">Hola. Preguntame lo que quieras: puedo analizar el incidente o responder cualquier otro tema con el modelo local.</div>
+                  </div>
+                  <div class="suggestions-wrap">
+                    <button class="suggest-chip" data-q="¿Cuáles fueron las amenazas más frecuentes?">¿Amenazas más frecuentes?</button>
+                    <button class="suggest-chip" data-q="Explicame el incidente activo">Explicame este incidente</button>
+                    <button class="suggest-chip" data-q="¿Qué técnicas MITRE se detectaron?">Técnicas MITRE</button>
+                   <div class="chat-hint">Sin límites de temas: si no está en la app, el modelo local igual te responde.</div>
+                  </div>
+                </div>
+              </div>
+
+              <form class="ai-input-form" id="aiChatForm">
+                <input type="text" id="aiChatInput" placeholder="Preguntame cualquier cosa (SOC o general)..." autocomplete="off" />
+                <button type="submit" class="btn-send-ai" title="Enviar consulta">➤</button>
+              </form>
+            </div>
+          </section>
+        </div>
+
+        <!-- ==================== VISTA 2: INVESTIGACIONES ==================== -->
+        <div class="view-section" id="view-Investigaciones">
+          <div class="panel">
+            <div class="toolbar-row" style="margin-bottom:16px;">
+              <div style="display:flex;gap:10px;flex-wrap:wrap;flex:1;">
+                <input type="text" id="invSearchInput" class="input-dark" style="min-width:240px;" placeholder="Buscar por ID, IP, título o código MITRE..." />
+                <select id="invSevFilter" class="select-dark">
+                  <option value="">Todas las severidades</option>
+                  <option value="Crítica">Crítica</option>
+                  <option value="Alta">Alta</option>
+                  <option value="Media">Media</option>
+                  <option value="Baja">Baja</option>
+                </select>
+                <select id="invStatusFilter" class="select-dark">
+                  <option value="">Todos los estados</option>
+                  <option value="Pendiente">Pendiente</option>
+                  <option value="En investigación">En investigación</option>
+                  <option value="Resuelto">Resuelto</option>
+                </select>
+              </div>
+              <button class="btn-primary" id="invNewLogBtn">+ Ingestar Nueva Evidencia</button>
+            </div>
+
+            <div style="overflow-x:auto;">
+              <table class="soc-table">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Severidad</th>
+                    <th>Incidente</th>
+                    <th>MITRE</th>
+                    <th>Activo / IP</th>
+                    <th>Estado</th>
+                    <th>Analista</th>
+                    <th>Acciones</th>
+                  </tr>
+                </thead>
+                <tbody id="fullIncidentsTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- ==================== VISTA 3: THREAT INTELLIGENCE ==================== -->
+        <div class="view-section" id="view-Threat Intelligence">
+          <div class="panel">
+            <div class="panel-header">
+              <h2 class="panel-title">Buscador de Indicadores de Compromiso (IoC Lookup)</h2>
+              <span class="mono" style="font-size:11px;color:var(--accent-sky);">Feed Local + Contexto Activos</span>
+            </div>
+            <div style="display:flex;gap:10px;margin-bottom:14px;">
+              <input type="text" id="iocLookupInput" class="input-dark" style="flex:1;" placeholder="Ingresá una IP, dominio o hash (ej: 192.168.1.50, 185.220.101.4)..." />
+              <button class="btn-primary" id="iocLookupBtn">Consultar Reputación</button>
+            </div>
+            <div id="iocLookupResult" style="background:#0b0f17;border:1px solid var(--border-subtle);border-radius:10px;padding:12px;font-size:12.5px;color:var(--text-secondary);">
+              Ingresá un indicador para cruzarlo contra los activos monitoreados y patrones de amenazas.
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <h2 class="panel-title">Matriz de Técnicas MITRE ATT&CK Detectadas</h2>
+            </div>
+            <div class="mitre-grid" id="mitreMatrixGrid"></div>
+          </div>
+        </div>
+
+        <!-- ==================== VISTA 4: CONTEXT MEMORY ==================== -->
+        <div class="view-section" id="view-Context Memory">
+          <div class="panel">
+            <div class="panel-header">
+              <h2 class="panel-title">Registrar Nuevo Activo en Context Memory</h2>
+            </div>
+            <form id="newAssetForm" class="form-grid-2">
+              <div class="field-group">
+                <label>Hostname o Dirección IP</label>
+                <input type="text" id="assetNameInput" class="input-dark" placeholder="ej: db-prod-02 o 10.10.20.15" required />
+              </div>
+              <div class="field-group">
+                <label>Criticidad (Tier)</label>
+                <select id="assetTierInput" class="select-dark">
+                  <option value="Tier 1">Tier 1 (Crítico / Producción)</option>
+                  <option value="Tier 2" selected>Tier 2 (Infraestructura / Servicios)</option>
+                  <option value="Tier 3">Tier 3 (Endpoints / Usuarios)</option>
+                </select>
+              </div>
+              <div class="field-group">
+                <label>Rol del Activo</label>
+                <input type="text" id="assetRoleInput" class="input-dark" placeholder="ej: Base de Datos PostgreSQL" required />
+              </div>
+              <div class="field-group">
+                <label>Segmento / VLAN</label>
+                <input type="text" id="assetAsnInput" class="input-dark" value="AS64512 · Internal-VLAN" />
+              </div>
+              <div class="field-group" style="grid-column: span 2;">
+                <label>Notas de Contexto para el Asistente IA</label>
+                <input type="text" id="assetSummaryInput" class="input-dark" placeholder="ej: Contiene información sensible; requiere aislamiento inmediato ante alertas críticas." />
+              </div>
+              <div style="grid-column: span 2; display:flex; justify-content:flex-end;">
+                <button type="submit" class="btn-primary">Guardar Activo en Base de Datos</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <h2 class="panel-title">Inventario de Activos Monitoreados</h2>
+            </div>
+            <div style="overflow-x:auto;">
+              <table class="soc-table">
+                <thead>
+                  <tr>
+                    <th>Activo</th>
+                    <th>Tier</th>
+                    <th>Rol</th>
+                    <th>Segmento</th>
+                    <th>Reputación</th>
+                    <th>Alertas</th>
+                  </tr>
+                </thead>
+                <tbody id="contextAssetsTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- ==================== VISTA 5: INFORMES ==================== -->
+        <div class="view-section" id="view-Informes">
+          <div class="panel">
+            <div class="panel-header">
+              <h2 class="panel-title">Generador de Reporte Ejecutivo de Turno SOC L1</h2>
+              <div style="display:flex;gap:8px;">
+                <button class="btn-secondary" id="downloadServerReportBtn">Descargar informe generado en servidor</button>
+                <button class="btn-primary" id="downloadShiftReportBtn">Descargar Reporte Completo (.md)</button>
+              </div>
+            </div>
+            <p style="font-size:12.5px;color:var(--text-secondary);margin-bottom:14px;">
+              Vista previa automática consolidando todos los incidentes registrados en SQLite, métricas de respuesta y recomendaciones de mitigación.
+            </p>
+            <pre class="raw-log-viewer" id="shiftReportPreview" style="max-height:380px;"></pre>
+          </div>
+        </div>
+
+        <!-- ==================== VISTA 6: CONFIGURACIÓN ==================== -->
+        <div class="view-section" id="view-Configuración">
+          <div class="panel">
+            <div class="panel-header">
+              <h2 class="panel-title">Parámetros del Motor AI-SOC y Conexión Ollama</h2>
+            </div>
+            <form id="settingsForm" class="form-grid-2">
+              <div class="field-group">
+                <label>Endpoint Local de Ollama</label>
+                <input type="text" id="cfgOllamaUrl" class="input-dark mono" value="http://localhost:11434" />
+              </div>
+              <div class="field-group">
+                <label>Modelo LLM Activo</label>
+                <input type="text" id="cfgOllamaModel" class="input-dark mono" value="llama3.2" />
+              </div>
+              <div class="field-group">
+                <label>Umbral de Alertas Fuerza Bruta SSH (intentos/min)</label>
+                <input type="number" id="cfgSshThreshold" class="input-dark mono" value="5" />
+              </div>
+              <div class="field-group">
+                <label>Modo de Contención (siempre con validación humana)</label>
+                <select id="cfgAutoIsolate" class="select-dark">
+                  <option value="false">Proponer acción y esperar aprobación L1/L2</option>
+                  <option value="true">Sugerir contención prioritaria (requiere aprobación)</option>
+                </select>
+              </div>
+              <div class="field-group">
+                <label>Analista responsable (se registra en la auditoría)</label>
+                <input type="text" id="cfgAnalystName" class="input-dark" value="Analista SOC" />
+              </div>
+              <div style="grid-column: span 2; display:flex; justify-content:flex-end;">
+                <button type="submit" class="btn-primary">Guardar Configuración</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <h2 class="panel-title">Seguridad local · cambiar contraseña</h2>
+            </div>
+            <form id="passwordForm" class="form-grid-2">
+              <div class="field-group">
+                <label>Contraseña actual</label>
+                <input type="password" id="pwdCurrent" class="input-dark" autocomplete="current-password" />
+              </div>
+              <div class="field-group">
+                <label>Contraseña nueva (mínimo 10 caracteres)</label>
+                <input type="password" id="pwdNew" class="input-dark" autocomplete="new-password" />
+              </div>
+              <div style="grid-column: span 2; display:flex; justify-content:flex-end;">
+                <button type="submit" class="btn-secondary">Actualizar contraseña</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <h2 class="panel-title">Gobernanza: auditoría y contención validada por humano</h2>
+              <button class="btn-secondary" id="refreshGovernanceBtn" style="padding:5px 11px;font-size:11.5px;">Actualizar</button>
+            </div>
+            <div id="healthStrip" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;color:var(--text-secondary);background:#0b0f17;border:1px solid var(--border-subtle);border-radius:8px;padding:10px 12px;margin-bottom:14px;">
+              Consultando estado del motor local…
+            </div>
+            <h3 style="font-size:13px;color:#e2e8f0;margin:0 0 8px;">Acciones propuestas · pendientes de aprobación humana</h3>
+            <div id="actionsList" style="margin-bottom:16px;"></div>
+            <h3 style="font-size:13px;color:#e2e8f0;margin:0 0 8px;">Bitácora de auditoría</h3>
+            <pre class="raw-log-viewer" id="auditLogViewer" style="max-height:220px;"></pre>
+            <p style="font-size:11.5px;color:var(--text-muted);margin-top:10px;">
+              La IA solo asiste: propone acciones, nunca las ejecuta. Toda ingesta, cambio de estado y decisión queda registrada con el analista responsable.
+            </p>
+          </div>
+        </div>
+      </main>
+
+      <footer class="footer-bar">
+        <div class="footer-group">
+          <span>Fuentes de datos:</span>
+          <span class="source-tag"><i class="dot-indicator" style="background:#10b981;"></i>Logs</span>
+          <span class="source-tag"><i class="dot-indicator" style="background:#10b981;"></i>SIEM</span>
+          <span class="source-tag"><i class="dot-indicator" style="background:#10b981;"></i>Ollama</span>
+        </div>
+        <span class="footer-sep"></span>
+        <div class="footer-group">
+          <span>Alertas por fuente:</span>
+          <span class="source-tag"><i class="dot-indicator" style="background:#eab308;"></i>Security <strong id="footSec">28</strong></span>
+          <span class="source-tag"><i class="dot-indicator" style="background:#38bdf8;"></i>Web <strong id="footWeb">7</strong></span>
+          <span class="source-tag"><i class="dot-indicator" style="background:#f97316;"></i>System <strong id="footSys">7</strong></span>
+        </div>
+        <span class="footer-sep"></span>
+        <div class="footer-group"><span class="mono">Versión 1.0.0 · Full-Stack</span></div>
+      </footer>
+    </div>
+  </div>
+
+  <div class="toast-banner" id="toastBanner">
+    <span>✓</span>
+    <span id="toastText">Acción ejecutada</span>
+  </div>
+
+  <div class="modal-backdrop" id="incidentModal">
+    <div class="modal-card">
+      <div class="modal-top">
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+          <span class="sev-pill sev-critical" id="modalSevBadge">Crítica</span>
+          <strong class="mono" style="font-size:15px;color:#fff;" id="modalIncId">INV-001</strong>
+          <span class="mitre-tag" id="modalMitreTag">T1110</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <button class="btn-secondary" id="modalExportMdBtn" style="padding:5px 11px;font-size:11.5px;">Exportar (.md)</button>
+          <button class="modal-close" id="closeModalBtn">✕</button>
+        </div>
+      </div>
+      <h3 style="font-size:17px;color:#fff;margin-bottom:6px;" id="modalTitle"></h3>
+      <p style="font-size:12.5px;color:var(--text-secondary);" id="modalDesc"></p>
+
+      <div class="modal-body-grid">
+        <div><span>Origen / Activo</span><strong id="modalIp"></strong></div>
+        <div><span>Técnica MITRE ATT&CK</span><strong id="modalMitre"></strong></div>
+        <div><span>Fuente de Detección</span><strong id="modalSource"></strong></div>
+        <div><span>Fecha real del evento</span><strong id="modalDetected"></strong></div>
+        <div><span>Estado Actual</span><strong style="color:#eab308;" id="modalStatus"></strong></div>
+      </div>
+
+      <div class="killchain-box">
+        <div class="section-mini-label"><span>Kill Chain / Attack Storyline</span><span class="mono" style="font-size:10px;color:#38bdf8;">Correlación Temporal</span></div>
+        <div class="killchain-steps" id="modalKillChain"></div>
+      </div>
+
+      <div class="section-mini-label"><span>Evidencia de Log Crudo</span></div>
+      <div class="raw-log-viewer" id="modalRawLog"></div>
+
+      <div class="section-mini-label">
+        <span>Playbook de Contención SOC L1</span>
+        <span class="mono" id="playbookProgressText" style="font-size:10.5px;color:#10b981;">0/3</span>
+      </div>
+      <div class="playbook-list" id="modalPlaybookList"></div>
+
+      <div class="section-mini-label" style="margin-top:14px;">
+        <span>Notas del analista</span>
+        <span class="mono" id="notesCount" style="font-size:10.5px;color:#38bdf8;">0</span>
+      </div>
+      <div class="notes-list" id="modalNotesList"></div>
+      <textarea id="noteInput" class="log-textarea" placeholder="Escribí una nota sobre este incidente..."></textarea>
+      <div class="modal-actions" style="margin-top:8px;">
+        <button class="btn-secondary" id="addNoteBtn">Agregar nota</button>
+      </div>
+
+      <div style="background:rgba(14, 165, 233, 0.1);border-left:3px solid #0ea5e9;padding:10px 12px;border-radius:6px;font-size:12px;color:#e2e8f0;">
+        <strong style="color:#38bdf8;display:block;margin-bottom:3px;">Recomendación AI-SOC:</strong>
+        <span id="modalRec"></span>
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn-secondary" id="modalAskBtn">Consultar a IA sobre este caso</button>
+        <button class="btn-secondary" id="modalProposeBtn">Proponer contención</button>
+        <button class="btn-primary" id="modalResolveBtn">Marcar como Resuelto</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="ingestModal">
+    <div class="modal-card compact">
+      <div class="modal-top">
+        <strong style="font-size:15px;color:#fff;">Ingestar Log al Motor AI-SOC</strong>
+        <button class="modal-close" id="closeIngestModalBtn">✕</button>
+      </div>
+      <div class="log-dropzone" id="logDropzone">
+        Arrastrá un archivo <span class="mono" style="color:#38bdf8;">.log</span> aquí o elegí un sample:
+        <div style="display:flex;justify-content:center;gap:6px;margin-top:10px;flex-wrap:wrap;">
+          <button type="button" class="triage-btn" data-sample="ssh">Sample SSH</button>
+          <button type="button" class="triage-btn" data-sample="sqli">Sample SQLi</button>
+          <button type="button" class="triage-btn" data-sample="ps">Sample PowerShell</button>
+        </div>
+      </div>
+      <textarea class="log-textarea" id="ingestTextarea" placeholder="Pegá líneas de log crudo..."></textarea>
+      <div class="modal-actions">
+        <button class="btn-secondary" id="cancelIngestBtn">Cancelar</button>
+        <button class="btn-primary" id="runIngestBtn">Analizar y Guardar en DB</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API_BASE = window.location.origin.startsWith("http") ? "" : "http://localhost:8000";
+    let apiConnected = false;
+
+    // Toda respuesta de la API se trata como texto, nunca como HTML.
+    const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (c) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    })[c]);
+
+    const PERIOD_DATA = {
+      "24h": { events: "12.480", eventsDelta: "+4.2%", incidents: "42", incDelta: "↑ +8%", critical: "7", critDelta: "↑ +2%", tti: "8.7", ttiDelta: "↓ -14%", donut: { total: 221, mal: [52, "24%"], sus: [45, "20%"], ben: [94, "43%"], inc: [30, "13%"] }, bars: [[2,2,3],[1,2,2],[1,1,2],[1,2,2],[2,2,3],[3,3,4],[4,4,6],[4,5,5],[6,6,7],[5,5,6],[4,5,6],[6,7,9],[11,8,10],[8,7,9],[6,5,7],[7,7,8],[10,8,11],[7,6,8],[7,6,8],[5,5,6],[4,4,5],[4,3,5],[3,3,4],[3,2,4]], metrics: { detect: ["4.3 min","↓ -20%"], ack: ["1.8 min","↓ -18%"], inv: ["6.7 min","↓ -12%"], res: ["15.2 min","↓ -10%"] }, footer: [28, 7, 7] },
+      "7d": { events: "84.920", eventsDelta: "+6.1%", incidents: "268", incDelta: "↑ +5%", critical: "31", critDelta: "↓ -4%", tti: "7.9", ttiDelta: "↓ -17%", donut: { total: 1410, mal: [310, "22%"], sus: [296, "21%"], ben: [634, "45%"], inc: [170, "12%"] }, bars: [[4,3,5],[3,3,4],[2,2,4],[3,3,5],[5,4,6],[6,5,7],[7,6,8],[8,7,9],[9,8,10],[7,6,8],[6,6,8],[8,8,10],[12,9,11],[10,8,10],[8,7,9],[9,8,10],[11,9,11],[9,7,9],[8,7,9],[6,6,7],[5,5,6],[5,4,6],[4,4,5],[4,3,5]], metrics: { detect: ["3.9 min","↓ -24%"], ack: ["1.5 min","↓ -21%"], inv: ["6.1 min","↓ -15%"], res: ["14.0 min","↓ -13%"] }, footer: [178, 52, 38] },
+      "30d": { events: "362.150", eventsDelta: "+9.4%", incidents: "1.124", incDelta: "↓ -3%", critical: "118", critDelta: "↓ -9%", tti: "7.4", ttiDelta: "↓ -21%", donut: { total: 5890, mal: [1236, "21%"], sus: [1178, "20%"], ben: [2768, "47%"], inc: [708, "12%"] }, bars: [[3,3,4],[2,2,3],[2,2,3],[2,3,4],[4,4,5],[5,5,6],[6,6,7],[7,6,8],[8,7,9],[7,6,7],[6,5,7],[7,7,9],[10,8,10],[9,7,9],[7,6,8],[8,7,9],[9,8,10],[8,6,8],[7,6,8],[6,5,7],[5,4,5],[4,4,5],[3,3,4],[3,3,4]], metrics: { detect: ["3.6 min","↓ -28%"], ack: ["1.4 min","↓ -23%"], inv: ["5.8 min","↓ -18%"], res: ["13.1 min","↓ -16%"] }, footer: [740, 215, 169] },
+      "all": { events: "1.428.900", eventsDelta: "+12.8%", incidents: "4.390", incDelta: "↓ -6%", critical: "412", critDelta: "↓ -11%", tti: "7.1", ttiDelta: "↓ -24%", donut: { total: 21450, mal: [4504, "21%"], sus: [4075, "19%"], ben: [10296, "48%"], inc: [2575, "12%"] }, bars: [[4,3,4],[3,2,4],[2,2,3],[3,3,4],[4,4,6],[5,5,7],[7,6,8],[8,7,9],[9,7,10],[8,6,8],[7,6,8],[9,8,10],[11,9,11],[9,8,10],[8,7,9],[9,7,10],[10,8,11],[8,7,9],[8,6,8],[6,5,7],[5,4,6],[5,4,5],[4,3,5],[4,3,4]], metrics: { detect: ["3.4 min","↓ -31%"], ack: ["1.3 min","↓ -25%"], inv: ["5.5 min","↓ -20%"], res: ["12.4 min","↓ -19%"] }, footer: [2890, 840, 660] }
+    };
+
+    const MITRE_CATALOG = [
+      { code: "T1110", tactic: "Credential Access", name: "Brute Force", desc: "Intento sistemático de adivinar credenciales SSH/RDP mediante diccionarios o fuerza bruta." },
+      { code: "T1190", tactic: "Initial Access", name: "Exploit Public-Facing App", desc: "Explotación de vulnerabilidades web como SQL Injection o RCE en endpoints expuestos." },
+      { code: "T1059.001", tactic: "Execution", name: "PowerShell", desc: "Uso de scripts PowerShell ofuscados (-EncodedCommand) para descargar o ejecutar cargas maliciosas." },
+      { code: "T1078", tactic: "Defense Evasion", name: "Valid Accounts", desc: "Uso de credenciales legítimas fuera de horario habitual o desde ubicaciones atípicas." }
+    ];
+
+    let INCIDENTS = [];
+    let TOP_ASSETS = [];
+    let currentCategoryFilter = null;
+    let currentPeriod = "24h";
+    let activeIncident = null;
+    let CURRENT_USER = null;
+
+    function showToast(msg) {
+      const toast = document.getElementById("toastBanner");
+      document.getElementById("toastText").textContent = msg;
+      toast.classList.add("show");
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => toast.classList.remove("show"), 2800);
+    }
+
+    function applySession(user) {
+      CURRENT_USER = user;
+      document.getElementById("loginOverlay").classList.add("hidden");
+      document.getElementById("loginError").textContent = "";
+      document.getElementById("sessionUser").textContent = user.name;
+      document.getElementById("sessionRole").textContent = user.role;
+      const initials = user.name.split(/\s+/).map((part) => part[0]).join("").slice(0, 2).toUpperCase();
+      const avatar = document.getElementById("topAvatar");
+      avatar.textContent = initials;
+      avatar.title = `${user.name} · ${user.role}`;
+      const analyst = document.getElementById("cfgAnalystName");
+      analyst.value = user.name;
+      analyst.readOnly = true;
+      const isSupervisor = user.role === "supervisor";
+      document.getElementById("settingsForm").querySelector("button[type=submit]").disabled = !isSupervisor;
+      document.getElementById("pwdCurrent").disabled = false;
+      document.getElementById("pwdNew").disabled = false;
+      document.getElementById("passwordForm").querySelector("button[type=submit]").disabled = false;
+    }
+
+    async function checkSession() {
+      try {
+        const res = await fetch(`${API_BASE}/api/auth/me`);
+        if (!res.ok) throw new Error("sin sesión");
+        applySession(await res.json());
+        loadInitialData();
+      } catch (e) {
+        CURRENT_USER = null;
+        document.getElementById("loginOverlay").classList.remove("hidden");
+        document.getElementById("loginUser").focus();
+      }
+    }
+
+    async function loadGovernance() {
+      const strip = document.getElementById("healthStrip");
+      try {
+        const [healthRes, actionsRes, auditRes] = await Promise.all([
+          fetch(`${API_BASE}/api/health`),
+          fetch(`${API_BASE}/api/actions`),
+          fetch(`${API_BASE}/api/audit?limit=40`)
+        ]);
+        if (!healthRes.ok) throw new Error("health offline");
+        const health = await healthRes.json();
+        const actions = actionsRes.ok ? await actionsRes.json() : [];
+        const audit = auditRes.ok ? await auditRes.json() : [];
+        const color = health.ollama === "online" ? "#10b981" : "#f97316";
+        strip.innerHTML = `<span class="dot-indicator" style="background:${esc(color)};"></span><span>SQLite: <strong>${esc(health.incidents)}</strong> incidentes</span><span>· Ollama: <strong>${esc(health.ollama)}</strong></span><span>· Motor: <strong>${esc(health.engine)}</strong></span><span>· ${esc(health.latency_ms)} ms</span>`;
+        renderActions(actions);
+        document.getElementById("auditLogViewer").textContent = audit.length
+          ? audit.map((a) => `${a.ts} · ${a.actor} · ${a.action} · ${a.target} · ${a.detail}`).join("\n")
+          : "Sin movimientos registrados todavía.";
+      } catch (e) {
+        strip.innerHTML = `<span class="dot-indicator" style="background:#f97316;"></span><span>Backend no disponible · gobernanza sin datos</span>`;
+      }
+    }
+
+    function renderActions(actions) {
+      const box = document.getElementById("actionsList");
+      const pending = (actions || []).filter((a) => a.status === "PENDIENTE");
+      if (!pending.length) {
+        box.innerHTML = `<p style="font-size:12px;color:var(--text-muted);margin:0;">No hay acciones pendientes de aprobación.</p>`;
+        return;
+      }
+      const canDecide = CURRENT_USER && CURRENT_USER.role === "supervisor";
+      box.innerHTML = pending.map((a) => `
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#0b0f17;border:1px solid var(--border-subtle);border-radius:8px;padding:10px 12px;margin-bottom:8px;">
+          <span class="mono" style="color:#38bdf8;font-size:11.5px;">${esc(a.id)}</span>
+          <span style="font-size:12px;color:#e2e8f0;">${esc(a.kind)} · ${esc(a.target)} · ${esc(a.incident_id)}</span>
+          <span style="font-size:11px;color:var(--text-muted);margin-left:auto;">propuesta por ${esc(a.proposed_by)}</span>
+          ${canDecide
+            ? `<button class="btn-secondary" data-decide="RECHAZADA" data-id="${esc(a.id)}" style="padding:4px 10px;font-size:11px;">Rechazar</button>
+               <button class="btn-primary" data-decide="APROBADA" data-id="${esc(a.id)}" style="padding:4px 10px;font-size:11px;">Aprobar</button>`
+            : `<span style="font-size:11px;color:#f59e0b;">requiere supervisor</span>`}
+        </div>
+      `).join("");
+    }
+
+    async function loadInitialData() {
+      const badge = document.getElementById("backendStatusBadge");
+      try {
+        const periods = ["24h", "7d", "30d", "all"];
+        const [incRes, astRes, cfgRes] = await Promise.all([
+          fetch(`${API_BASE}/api/incidents`),
+          fetch(`${API_BASE}/api/assets`),
+          fetch(`${API_BASE}/api/settings`)
+        ]);
+        if (!incRes.ok) throw new Error("API offline");
+        INCIDENTS = await incRes.json();
+        TOP_ASSETS = await astRes.json();
+        const cfg = await cfgRes.json();
+
+        document.getElementById("cfgOllamaUrl").value = cfg.ollama_url || "http://localhost:11434";
+        document.getElementById("cfgOllamaModel").value = cfg.ollama_model || "llama3.2";
+        document.getElementById("cfgSshThreshold").value = cfg.ssh_threshold || "5";
+        document.getElementById("cfgAutoIsolate").value = cfg.auto_isolate || "false";
+        document.getElementById("cfgAnalystName").value = cfg.analyst_name || "Analista SOC";
+
+        const metricResults = await Promise.all(
+          periods.map((p) => fetch(`${API_BASE}/api/metrics?period=${p}`).then((r) => (r.ok ? r.json() : null)).catch(() => null))
+        );
+        metricResults.forEach((m, idx) => {
+          if (m && m.events !== undefined) PERIOD_DATA[periods[idx]] = m;
+        });
+
+        apiConnected = true;
+        badge.innerHTML = `<span class="dot-indicator" style="background:#10b981;"></span><span>API FastAPI + SQLite Activa</span>`;
+        loadGovernance();
+      } catch (e) {
+        apiConnected = false;
+        badge.innerHTML = `<span class="dot-indicator" style="background:#f97316;"></span><span>Modo Standalone (Sin Backend)</span>`;
+        INCIDENTS = [
+          {
+            id: "INV-001", sev: "Crítica", sevClass: "sev-critical", cat: "mal", mitreCode: "T1110",
+            title: "Intentos fallidos de acceso SSH", ip: "192.168.1.50", ago: "Hace 5 min",
+            mitre: "T1110 · Brute Force", source: "SIEM / auth.log", status: "Pendiente", assignee: "AH",
+            desc: "48 intentos fallidos consecutivos de acceso SSH detectados.",
+            rec: "Bloquear IP en firewall perimetral y auditar sshd_config.",
+            killChain: [{ time: "14:41", title: "Scan 22/TCP", alert: false }, { time: "14:42", title: "48 fallos SSH", alert: true }],
+            rawLog: "Failed password for root from 192.168.1.50 port 54122 ssh2",
+            playbook: [{ text: "Verificar logs de acceso exitoso previo", done: true }, { text: "Bloquear IP en firewall", done: false }]
+          }
+        ];
+        TOP_ASSETS = [
+          { name: "192.168.1.50", count: 28, color: "#ef4444", type: "monitor", tier: "Tier 1", tierClass: "tier-1", intel: { role: "Bastion SSH", abuse: "92/100", abuseColor: "#ef4444", asn: "AS15169", geo: "DE", summary: "IP externa sospechosa", mitre: ["T1110"] } }
+        ];
+        loadGovernance();
+      }
+
+      if (INCIDENTS.length) setAiContext(INCIDENTS[0]);
+      renderAllViews();
+    }
+
+    function renderAllViews() {
+      renderIncidents();
+      renderFullIncidentsTable();
+      renderTopAssets();
+      renderContextAssetsTable();
+      renderMitreMatrix();
+      renderShiftReport();
+      updateDashboard(currentPeriod);
+    }
+
+    function setAiContext(inc) {
+      activeIncident = inc;
+      if (inc) document.getElementById("aiContextPill").textContent = `Contexto: ${inc.id} · ${inc.ip}`;
+      renderIncidents();
+    }
+
+    function renderTemporalBars(barsMatrix) {
+      const container = document.getElementById("temporalBars");
+      container.innerHTML = "";
+      barsMatrix.forEach(([mal, sus, ben], idx) => {
+        const col = document.createElement("div");
+        col.className = "bar-col";
+        col.title = `${String(idx).padStart(2, "0")}:00h · Maliciosas: ${mal}, Sospechosas: ${sus}, Benignas: ${ben}`;
+        const benH = Math.max(2, Math.round((ben / 30) * 145));
+        const susH = Math.max(2, Math.round((sus / 30) * 145));
+        const malH = Math.max(2, Math.round((mal / 30) * 145));
+        const benOp = !currentCategoryFilter || currentCategoryFilter === "ben" ? "1" : "0.2";
+        const susOp = !currentCategoryFilter || currentCategoryFilter === "sus" ? "1" : "0.2";
+        const malOp = !currentCategoryFilter || currentCategoryFilter === "mal" ? "1" : "0.2";
+        col.innerHTML = `
+          <div class="bar-seg" style="height:${benH}px;background:#10b981;opacity:${benOp};"></div>
+          <div class="bar-seg" style="height:${susH}px;background:#eab308;opacity:${susOp};"></div>
+          <div class="bar-seg" style="height:${malH}px;background:#ef4444;opacity:${malOp};"></div>
+        `;
+        container.appendChild(col);
+      });
+    }
+
+    function renderIncidents() {
+      const list = document.getElementById("incidentList");
+      list.innerHTML = "";
+      const filtered = (currentCategoryFilter ? INCIDENTS.filter((i) => i.cat === currentCategoryFilter) : INCIDENTS).slice(0, 5);
+
+      filtered.forEach((inc) => {
+        const row = document.createElement("div");
+        row.className = `incident-row${activeIncident && activeIncident.id === inc.id ? " selected-ctx" : ""}`;
+        row.innerHTML = `
+          <span class="sev-pill ${esc(inc.sevClass)}">${esc(inc.sev)}</span>
+          <div style="min-width:0;">
+            <div class="inc-title-line">
+              <span class="inc-title">${esc(inc.title)}</span>
+              <span class="mitre-tag">${esc(inc.mitreCode)}</span>
+            </div>
+            <div class="inc-meta">${esc(inc.ip)} • ${esc(inc.ago)}</div>
+          </div>
+          <div class="inc-right-col">
+            <span class="inc-id">${esc(inc.id)}</span>
+            <div class="quick-triage">
+              <button class="triage-btn" data-act="assign">Asignar</button>
+              <button class="triage-btn isolate" data-act="isolate">Aislar</button>
+            </div>
+          </div>
+        `;
+        row.querySelectorAll(".triage-btn").forEach((btn) => {
+          btn.addEventListener("click", async (e) => {
+            e.stopPropagation();
+            if (btn.dataset.act === "assign") {
+              await patchIncident(inc.id, { assignee: "AH", status: "En investigación" });
+              showToast(`${inc.id} asignado a AH`);
+            } else {
+              showToast(`Orden de aislamiento enviada a ${inc.ip}`);
+            }
+          });
+        });
+        row.addEventListener("click", () => { setAiContext(inc); openIncidentModal(inc); });
+        list.appendChild(row);
+      });
+    }
+
+    function renderFullIncidentsTable() {
+      const tbody = document.getElementById("fullIncidentsTableBody");
+      const q = (document.getElementById("invSearchInput").value || "").toLowerCase();
+      const sev = document.getElementById("invSevFilter").value;
+      const st = document.getElementById("invStatusFilter").value;
+
+      const rows = INCIDENTS.filter((i) => {
+        const matchText = !q || i.id.toLowerCase().includes(q) || i.title.toLowerCase().includes(q) || i.ip.includes(q) || i.mitreCode.toLowerCase().includes(q);
+        const matchSev = !sev || i.sev === sev;
+        const matchSt = !st || i.status === st;
+        return matchText && matchSev && matchSt;
+      });
+
+      tbody.innerHTML = rows.map((inc) => {
+        const stClass = inc.status === "Resuelto" ? "st-resolved" : inc.status === "En investigación" ? "st-progress" : "st-pending";
+        return `
+          <tr>
+            <td class="mono" style="color:var(--accent-sky);font-weight:600;">${esc(inc.id)}</td>
+            <td><span class="sev-pill ${esc(inc.sevClass)}">${esc(inc.sev)}</span></td>
+            <td style="font-weight:600;">${esc(inc.title)}</td>
+            <td><span class="mitre-tag">${esc(inc.mitreCode)}</span></td>
+            <td class="mono">${esc(inc.ip)}</td>
+            <td><span class="status-pill ${stClass}">${esc(inc.status)}</span></td>
+            <td class="mono">${esc(inc.assignee || "Sin asignar")}</td>
+            <td>
+              <button class="triage-btn" data-inspect="${esc(inc.id)}">Inspeccionar</button>
+            </td>
+          </tr>
+        `;
+      }).join("");
+      tbody.querySelectorAll("[data-inspect]").forEach((btn) => {
+        btn.addEventListener("click", () => openIncidentById(btn.dataset.inspect));
+      });
+    }
+
+    window.openIncidentById = (id) => {
+      const inc = INCIDENTS.find((x) => x.id === id);
+      if (inc) { setAiContext(inc); openIncidentModal(inc); }
+    };
+
+    function renderTopAssets() {
+      const list = document.getElementById("assetList");
+      list.innerHTML = TOP_ASSETS.slice(0, 5).map((asset) => {
+        const pct = Math.min(100, Math.round((asset.count / 32) * 100));
+        return `
+          <div class="asset-row" data-switch="Context Memory">
+            <span style="color:#94a3b8;">🖥</span>
+            <div class="asset-name-wrap">
+              <span class="asset-name">${esc(asset.name)}</span>
+              <span class="tier-badge ${esc(asset.tierClass)}">${esc(asset.tier)}</span>
+            </div>
+            <div class="asset-track"><div class="asset-fill" style="width:${pct}%;background:${esc(asset.color)};"></div></div>
+            <span class="asset-count">${esc(asset.count)}</span>
+          </div>
+        `;
+      }).join("");
+      list.querySelectorAll("[data-switch]").forEach((row) => {
+        row.addEventListener("click", () => switchSection(row.dataset.switch));
+      });
+    }
+
+    function renderContextAssetsTable() {
+      const tbody = document.getElementById("contextAssetsTableBody");
+      tbody.innerHTML = TOP_ASSETS.map((a) => `
+        <tr>
+          <td class="mono" style="font-weight:600;color:#fff;">${esc(a.name)}</td>
+          <td><span class="tier-badge ${esc(a.tierClass)}">${esc(a.tier)}</span></td>
+          <td>${esc(a.intel.role)}</td>
+          <td class="mono">${esc(a.intel.asn)}</td>
+          <td class="mono" style="color:${esc(a.intel.abuseColor)};">${esc(a.intel.abuse)}</td>
+          <td class="mono">${esc(a.count)}</td>
+        </tr>
+      `).join("");
+    }
+
+    function renderMitreMatrix() {
+      const grid = document.getElementById("mitreMatrixGrid");
+      grid.innerHTML = MITRE_CATALOG.map((m) => `
+        <div class="mitre-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span class="mitre-tag">${m.code}</span>
+            <span class="mono" style="font-size:10.5px;color:var(--accent-sky);">${m.tactic}</span>
+          </div>
+          <strong style="font-size:14px;color:#fff;">${m.name}</strong>
+          <p style="font-size:12px;color:var(--text-secondary);">${m.desc}</p>
+        </div>
+      `).join("");
+    }
+
+    function renderShiftReport() {
+      const crit = INCIDENTS.filter((i) => i.sev === "Crítica").length;
+      const res = INCIDENTS.filter((i) => i.status === "Resuelto").length;
+      const lines = [
+        `# REPORTE OPERATIVO DE TURNO · AI-SOC ASSISTANT`,
+        `Fecha de emisión: ${new Date().toLocaleString("es-AR")}`,
+        `Analista de guardia: AH (SOC Tier 1)`,
+        ``,
+        `## 1. Resumen Ejecutivo`,
+        `- Total de incidentes en cola: ${INCIDENTS.length}`,
+        `- Incidentes de severidad Crítica: ${crit}`,
+        `- Incidentes resueltos en turno: ${res}`,
+        ``,
+        `## 2. Detalle de Incidentes Registrados`,
+        ...INCIDENTS.map((i) => `- [${i.id}] (${i.sev} · ${i.mitreCode}) ${i.title} | Activo: ${i.ip} | Estado: ${i.status}`)
+      ];
+      document.getElementById("shiftReportPreview").textContent = lines.join("\n");
+    }
+
+    function updateDashboard(periodKey) {
+      currentPeriod = periodKey;
+      const d = PERIOD_DATA[periodKey] || PERIOD_DATA["24h"];
+      document.getElementById("kpiEvents").textContent = d.events;
+      document.getElementById("kpiEventsDelta").textContent = d.eventsDelta;
+      document.getElementById("kpiIncidents").textContent = d.incidents;
+      document.getElementById("kpiIncDelta").textContent = d.incDelta;
+      document.getElementById("kpiCritical").textContent = d.critical;
+      document.getElementById("kpiCritDelta").textContent = d.critDelta;
+      document.getElementById("kpiTti").textContent = d.tti;
+      document.getElementById("kpiTtiDelta").textContent = d.ttiDelta;
+      document.getElementById("donutTotal").textContent = d.donut.total.toLocaleString("es-AR");
+      document.getElementById("legMalicious").innerHTML = `${esc(d.donut.mal[0])} <small>(${esc(d.donut.mal[1])})</small>`;
+      document.getElementById("legSuspicious").innerHTML = `${esc(d.donut.sus[0])} <small>(${esc(d.donut.sus[1])})</small>`;
+      document.getElementById("legBenign").innerHTML = `${esc(d.donut.ben[0])} <small>(${esc(d.donut.ben[1])})</small>`;
+      document.getElementById("legInconclusive").innerHTML = `${esc(d.donut.inc[0])} <small>(${esc(d.donut.inc[1])})</small>`;
+      document.getElementById("mDetect").textContent = d.metrics.detect[0];
+      document.getElementById("mAck").textContent = d.metrics.ack[0];
+      document.getElementById("mInv").textContent = d.metrics.inv[0];
+      document.getElementById("mRes").textContent = d.metrics.res[0];
+      document.getElementById("footSec").textContent = d.footer[0];
+      document.getElementById("footWeb").textContent = d.footer[1];
+      document.getElementById("footSys").textContent = d.footer[2];
+      renderTemporalBars(d.bars);
+    }
+
+    const sectionDescriptions = {
+      "Dashboard": ["SOC Operations Dashboard", "Resumen general de incidentes, triaje L1 y actividad del sistema"],
+      "Investigaciones": ["Investigaciones Activas", "Bandeja de triaje, correlación de alertas y análisis forense L1/L2"],
+      "Threat Intelligence": ["Threat Intelligence", "Catálogo MITRE ATT&CK, indicadores de compromiso (IoCs) y reputación"],
+      "Context Memory": ["Context Memory", "Inventario de activos críticos, subredes confiables y contexto para IA"],
+      "Informes": ["Informes y Auditoría", "Exportación ejecutiva de turno y reportes en Markdown"],
+      "Configuración": ["Configuración del Motor SOC", "Umbrales de detección, reglas SIEM y conexión con Ollama LLM"]
+    };
+
+    function switchSection(sec) {
+      document.querySelectorAll(".nav-item").forEach((n) => n.classList.toggle("active", n.dataset.section === sec));
+      document.querySelectorAll(".view-section").forEach((v) => v.classList.remove("active-view"));
+      const targetView = document.getElementById(`view-${sec}`);
+      if (targetView) targetView.classList.add("active-view");
+
+      const [title, sub] = sectionDescriptions[sec] || sectionDescriptions["Dashboard"];
+      document.getElementById("pageMainTitle").textContent = title;
+      document.getElementById("pageSubTitle").textContent = sub;
+      document.getElementById("periodSelector").style.display = sec === "Dashboard" ? "inline-flex" : "none";
+      document.getElementById("sidebar").classList.remove("open");
+    }
+
+    document.querySelectorAll(".nav-item").forEach((item) => {
+      item.addEventListener("click", () => switchSection(item.dataset.section));
+    });
+    document.querySelectorAll("[data-jump]").forEach((lnk) => {
+      lnk.addEventListener("click", () => switchSection(lnk.dataset.jump));
+    });
+
+    document.querySelectorAll(".period-btn[data-period]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".period-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        updateDashboard(btn.dataset.period);
+      });
+    });
+
+    document.querySelectorAll("#donutLegend .legend-item").forEach((item) => {
+      item.addEventListener("click", () => {
+        const cat = item.dataset.cat;
+        currentCategoryFilter = currentCategoryFilter === cat ? null : cat;
+        document.querySelectorAll("#donutLegend .legend-item").forEach((el) => el.classList.toggle("active-filter", el.dataset.cat === currentCategoryFilter));
+        document.getElementById("filterResetHint").style.display = currentCategoryFilter ? "inline" : "none";
+        renderTemporalBars(PERIOD_DATA[currentPeriod].bars);
+        renderIncidents();
+      });
+    });
+
+    document.getElementById("filterResetHint").addEventListener("click", () => {
+      currentCategoryFilter = null;
+      document.querySelectorAll("#donutLegend .legend-item").forEach((el) => el.classList.remove("active-filter"));
+      document.getElementById("filterResetHint").style.display = "none";
+      renderTemporalBars(PERIOD_DATA[currentPeriod].bars);
+      renderIncidents();
+    });
+
+    ["invSearchInput", "invSevFilter", "invStatusFilter"].forEach((id) => {
+      document.getElementById(id).addEventListener("input", renderFullIncidentsTable);
+    });
+
+    document.getElementById("iocLookupBtn").addEventListener("click", () => {
+      const val = document.getElementById("iocLookupInput").value.trim();
+      const resBox = document.getElementById("iocLookupResult");
+      if (!val) return;
+      const foundAsset = TOP_ASSETS.find((a) => a.name.toLowerCase() === val.toLowerCase());
+      if (foundAsset) {
+        resBox.innerHTML = `<strong style="color:#fff;">${esc(foundAsset.name)}</strong> (${esc(foundAsset.tier)} · ${esc(foundAsset.intel.role)}) — Score: <strong style="color:${esc(foundAsset.intel.abuseColor)};">${esc(foundAsset.intel.abuse)}</strong>. ${esc(foundAsset.intel.summary)}`;
+      } else {
+        resBox.innerHTML = `Indicador <strong class="mono" style="color:#38bdf8;">${esc(val)}</strong> sin coincidencias previas en Context Memory. Clasificación preliminar: <strong style="color:#eab308;">Observación L1</strong>.`;
+      }
+    });
+
+    document.getElementById("newAssetForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const payload = {
+        name: document.getElementById("assetNameInput").value,
+        tier: document.getElementById("assetTierInput").value,
+        role: document.getElementById("assetRoleInput").value,
+        asn: document.getElementById("assetAsnInput").value,
+        summary: document.getElementById("assetSummaryInput").value || "Activo registrado por analista."
+      };
+      if (apiConnected) {
+        const res = await fetch(`${API_BASE}/api/assets`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        if (res.ok) {
+          const created = await res.json();
+          TOP_ASSETS.unshift(created);
+        }
+      } else {
+        TOP_ASSETS.unshift({ name: payload.name, count: 1, color: "#38bdf8", type: "server", tier: payload.tier, tierClass: "tier-2", intel: { role: payload.role, abuse: "15/100", abuseColor: "#10b981", asn: payload.asn, geo: "AR", summary: payload.summary, mitre: [] } });
+      }
+      e.target.reset();
+      renderTopAssets();
+      renderContextAssetsTable();
+      showToast(`Activo ${payload.name} guardado en Context Memory`);
+    });
+
+    document.getElementById("loginForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const error = document.getElementById("loginError");
+      error.textContent = "";
+      try {
+        const res = await fetch(`${API_BASE}/api/auth/login`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            username: document.getElementById("loginUser").value.trim(),
+            password: document.getElementById("loginPass").value
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "No se pudo iniciar sesión");
+        document.getElementById("loginPass").value = "";
+        applySession(data);
+        if (!INCIDENTS.length) loadInitialData(); else loadGovernance();
+        showToast(`Sesión iniciada: ${data.name} (${data.role})`);
+      } catch (err) {
+        error.textContent = err.message || "Error de autenticación";
+      }
+    });
+
+    document.getElementById("logoutBtn").addEventListener("click", async () => {
+      await fetch(`${API_BASE}/api/auth/logout`, { method: "POST" });
+      CURRENT_USER = null;
+      document.getElementById("sessionUser").textContent = "Sin sesión";
+      document.getElementById("sessionRole").textContent = "";
+      document.getElementById("loginOverlay").classList.remove("hidden");
+      document.getElementById("loginPass").value = "";
+      document.getElementById("loginUser").focus();
+    });
+
+    document.getElementById("passwordForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        const res = await fetch(`${API_BASE}/api/auth/password`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            current_password: document.getElementById("pwdCurrent").value,
+            new_password: document.getElementById("pwdNew").value
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "No se pudo actualizar");
+        document.getElementById("pwdCurrent").value = "";
+        document.getElementById("pwdNew").value = "";
+        showToast("Contraseña local actualizada");
+      } catch (err) {
+        showToast(err.message || "Error al actualizar la contraseña");
+      }
+    });
+
+    document.getElementById("refreshGovernanceBtn").addEventListener("click", loadGovernance);
+
+    document.getElementById("actionsList").addEventListener("click", async (e) => {
+      const btn = e.target.closest("button[data-decide]");
+      if (!btn || !apiConnected) return;
+      if (!CURRENT_USER || CURRENT_USER.role !== "supervisor") {
+        showToast("Solo un supervisor puede registrar decisiones");
+        return;
+      }
+      btn.disabled = true;
+      try {
+        const res = await fetch(`${API_BASE}/api/actions/${encodeURIComponent(btn.dataset.id)}/decide`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ decision: btn.dataset.decide })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "No se pudo registrar la decisión");
+        showToast(`${btn.dataset.decide} registrada. Ejecución manual: ${data.manual_steps}`);
+        loadGovernance();
+      } catch (err) {
+        showToast(err.message || "Error al registrar la decisión");
+        btn.disabled = false;
+      }
+    });
+
+    document.getElementById("settingsForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (apiConnected) {
+        await fetch(`${API_BASE}/api/settings`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            ollama_url: document.getElementById("cfgOllamaUrl").value,
+            ollama_model: document.getElementById("cfgOllamaModel").value,
+            ssh_threshold: document.getElementById("cfgSshThreshold").value,
+            auto_isolate: document.getElementById("cfgAutoIsolate").value
+          })
+        });
+      }
+      showToast("Configuración del motor SOC guardada");
+    });
+
+    document.getElementById("downloadServerReportBtn").addEventListener("click", async () => {
+      try {
+        const res = await fetch(`${API_BASE}/api/report`);
+        const data = await res.json();
+        const blob = new Blob([data.markdown], { type: "text/markdown;charset=utf-8" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = `informe_servidor_${new Date().toISOString().slice(0, 10)}.md`;
+        a.click();
+        showToast("Informe generado en servidor con firma humana pendiente");
+      } catch (err) {
+        showToast("No se pudo generar el informe en servidor");
+      }
+    });
+
+    document.getElementById("downloadShiftReportBtn").addEventListener("click", () => {
+      const content = document.getElementById("shiftReportPreview").textContent;
+      const blob = new Blob([content], { type: "text/markdown;charset=utf-8" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `reporte_turno_soc_${new Date().toISOString().slice(0, 10)}.md`;
+      a.click();
+      showToast("Reporte ejecutivo descargado");
+    });
+
+    const chatArea = document.getElementById("aiChatArea");
+    const chatForm = document.getElementById("aiChatForm");
+    const chatInput = document.getElementById("aiChatInput");
+    const chatSendBtn = chatForm.querySelector("button[type=submit]");
+    const chatHistory = [];
+
+    function addBotBubble(text, engine) {
+      const row = document.createElement("div");
+      row.className = "ai-greeting-row";
+      const avatar = document.createElement("div");
+      avatar.className = "bot-avatar";
+      avatar.textContent = "🤖";
+      const content = document.createElement("div");
+      content.style.flex = "1";
+      const bubble = document.createElement("div");
+      bubble.className = "chat-bubble";
+      bubble.textContent = text;
+      const label = document.createElement("div");
+      label.className = "chat-engine";
+      label.textContent = engine || "";
+      content.append(bubble, label);
+      row.append(avatar, content);
+      chatArea.appendChild(row);
+      chatArea.scrollTop = chatArea.scrollHeight;
+      return { bubble, label };
+    }
+
+    async function appendChatMessage(question) {
+      const q = question.trim();
+      if (!q || chatSendBtn.disabled) return;
+
+      const userBubble = document.createElement("div");
+      userBubble.className = "chat-bubble user";
+      userBubble.textContent = q;
+      chatArea.appendChild(userBubble);
+      chatArea.scrollTop = chatArea.scrollHeight;
+
+      chatSendBtn.disabled = true;
+      chatInput.disabled = true;
+      const thinking = addBotBubble("Pensando con el modelo local…", "");
+      thinking.bubble.classList.add("thinking");
+
+      try {
+        let replyText;
+        let engine = "";
+        if (apiConnected) {
+          const res = await fetch(`${API_BASE}/api/chat`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              question: q,
+              incident_id: activeIncident ? activeIncident.id : "INV-001",
+              history: chatHistory.slice(-8)
+            })
+          });
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          const data = await res.json();
+          replyText = data.reply;
+          engine = data.engine;
+        } else {
+          replyText = activeIncident
+            ? `[${activeIncident.id} · ${activeIncident.ip}] ${activeIncident.title}: ${activeIncident.rec}`
+            : "Seleccioná un incidente para analizar.";
+          engine = "Respuesta local sin backend";
+        }
+        thinking.bubble.textContent = replyText;
+        thinking.bubble.classList.remove("thinking");
+        thinking.label.textContent = engine;
+        chatHistory.push({ role: "user", content: q }, { role: "assistant", content: replyText });
+      } catch (e) {
+        thinking.bubble.textContent = "No pude consultar al asistente. Revisá que el backend y Ollama estén activos.";
+        thinking.bubble.classList.remove("thinking");
+        thinking.label.textContent = "Error de conexión";
+      } finally {
+        chatSendBtn.disabled = false;
+        chatInput.disabled = false;
+        chatInput.focus();
+        chatArea.scrollTop = chatArea.scrollHeight;
+      }
+    }
+
+    chatForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const q = chatInput.value;
+      chatInput.value = "";
+      appendChatMessage(q);
+    });
+    document.querySelectorAll(".suggest-chip").forEach((chip) => chip.addEventListener("click", () => appendChatMessage(chip.dataset.q)));
+
+    const modal = document.getElementById("incidentModal");
+
+    async function patchIncident(id, updates) {
+      const idx = INCIDENTS.findIndex((i) => i.id === id);
+      if (idx === -1) return;
+      Object.assign(INCIDENTS[idx], updates);
+      if (apiConnected) {
+        const res = await fetch(`${API_BASE}/api/incidents/${id}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(updates)
+        });
+        if (res.ok) { loadGovernance(); }
+      }
+      renderAllViews();
+    }
+
+    function renderPlaybookChecklist(inc) {
+      const list = document.getElementById("modalPlaybookList");
+      const steps = inc.playbook || [];
+      const doneCount = steps.filter((s) => s.done).length;
+      document.getElementById("playbookProgressText").textContent = `${doneCount}/${steps.length} pasos`;
+
+      list.innerHTML = steps.map((step, idx) => `
+        <label class="playbook-item${step.done ? " checked" : ""}">
+          <input type="checkbox" data-idx="${idx}" ${step.done ? "checked" : ""} />
+          <span>${esc(step.text)}</span>
+        </label>
+      `).join("");
+
+      list.querySelectorAll("input").forEach((chk) => {
+        chk.addEventListener("change", async (e) => {
+          inc.playbook[Number(chk.dataset.idx)].done = e.target.checked;
+          renderPlaybookChecklist(inc);
+          await patchIncident(inc.id, { playbook: inc.playbook });
+        });
+      });
+    }
+
+    async function loadIncidentNotes(incidentId) {
+      const list = document.getElementById("modalNotesList");
+      if (!apiConnected) {
+        list.innerHTML = '<div class="note-empty">Notas disponibles con el backend activo.</div>';
+        return;
+      }
+      try {
+        const res = await fetch(`${API_BASE}/api/incidents/${encodeURIComponent(incidentId)}/notes`);
+        if (!res.ok) throw new Error("No se pudieron cargar las notas");
+        const notes = await res.json();
+        document.getElementById("notesCount").textContent = String(notes.length);
+        list.innerHTML = "";
+        if (!notes.length) {
+          const empty = document.createElement("div");
+          empty.className = "note-empty";
+          empty.textContent = "Sin notas todavía.";
+          list.appendChild(empty);
+          return;
+        }
+        notes.forEach((note) => {
+          const item = document.createElement("div");
+          item.className = "note-item";
+          const meta = document.createElement("div");
+          meta.className = "note-meta";
+          meta.textContent = `${note.actor} · ${note.created_at}`;
+          const text = document.createElement("div");
+          text.className = "note-text";
+          text.textContent = note.note;
+          item.append(meta, text);
+          list.appendChild(item);
+        });
+      } catch (e) {
+        list.innerHTML = '<div class="note-empty">No se pudieron cargar las notas.</div>';
+      }
+    }
+
+    function openIncidentModal(inc) {
+      activeIncident = inc;
+      const badge = document.getElementById("modalSevBadge");
+      badge.textContent = inc.sev;
+      badge.className = `sev-pill ${inc.sevClass}`;
+      document.getElementById("modalIncId").textContent = inc.id;
+      document.getElementById("modalMitreTag").textContent = inc.mitreCode;
+      document.getElementById("modalTitle").textContent = inc.title;
+      document.getElementById("modalDesc").textContent = inc.desc;
+      document.getElementById("modalIp").textContent = inc.ip;
+      document.getElementById("modalMitre").textContent = inc.mitre;
+      document.getElementById("modalSource").textContent = inc.source;
+      document.getElementById("modalDetected").textContent = inc.detectedAt || "—";
+      document.getElementById("modalStatus").textContent = inc.status;
+      document.getElementById("modalRec").textContent = inc.rec;
+
+      document.getElementById("modalKillChain").innerHTML = (inc.killChain || []).map((st) => `
+        <div class="kc-step${st.alert ? " alert-step" : ""}">
+          <span class="kc-time">${esc(st.time)}</span>
+          <div class="kc-title">${esc(st.title)}</div>
+        </div>
+      `).join("");
+
+      // El backend escapa el log y agrega los spans de resaltado; por eso aquí se permite HTML.
+      document.getElementById("modalRawLog").innerHTML = inc.rawLog || "";
+      renderPlaybookChecklist(inc);
+      document.getElementById("noteInput").value = "";
+      modal.classList.add("open");
+      loadIncidentNotes(inc.id);
+    }
+
+    document.getElementById("addNoteBtn").addEventListener("click", async () => {
+      if (!activeIncident || !apiConnected) return;
+      const input = document.getElementById("noteInput");
+      const note = input.value.trim();
+      if (!note) {
+        showToast("Escribí una nota antes de guardar");
+        return;
+      }
+      try {
+        const res = await fetch(`${API_BASE}/api/incidents/${encodeURIComponent(activeIncident.id)}/notes`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ note })
+        });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          showToast(err.detail || "No se pudo guardar la nota");
+          return;
+        }
+        input.value = "";
+        showToast("Nota guardada con tu usuario");
+        await loadIncidentNotes(activeIncident.id);
+        loadGovernance();
+      } catch (e) {
+        showToast("No se pudo guardar la nota");
+      }
+    });
+
+    document.getElementById("modalResolveBtn").addEventListener("click", async () => {
+      if (!activeIncident) return;
+      await patchIncident(activeIncident.id, { status: "Resuelto", assignee: "AH" });
+      document.getElementById("modalStatus").textContent = "Resuelto";
+      showToast(`${activeIncident.id} marcado como Resuelto en DB`);
+    });
+
+    document.getElementById("modalProposeBtn").addEventListener("click", async () => {
+      if (!activeIncident || !apiConnected) return;
+      const rec = (activeIncident.rec || "").toLowerCase();
+      const kind = rec.includes("bloquear") ? "block_ip" : rec.includes("aislar") ? "isolate_host" : "escalate_l2";
+      try {
+        const res = await fetch(`${API_BASE}/api/actions`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            kind,
+            incident_id: activeIncident.id,
+            target: activeIncident.ip,
+            rationale: activeIncident.rec || "Propuesta desde triaje L1"
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "No se pudo proponer la acción");
+        showToast(`${data.id} propuesta · pendiente de aprobación humana`);
+        loadGovernance();
+      } catch (err) {
+        showToast(err.message || "Error al proponer la contención");
+      }
+    });
+
+    document.getElementById("modalAskBtn").addEventListener("click", () => {
+      modal.classList.remove("open");
+      switchSection("Dashboard");
+      appendChatMessage(`Explicame el incidente ${activeIncident.id}`);
+    });
+
+    document.getElementById("modalExportMdBtn").addEventListener("click", () => {
+      const inc = activeIncident;
+      const md = `# Informe SOC · ${inc.id}\n- Título: ${inc.title}\n- Severidad: ${inc.sev}\n- Activo: ${inc.ip}\n- MITRE: ${inc.mitre}\n\n## Recomendación\n${inc.rec}`;
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([md], { type: "text/markdown" }));
+      a.download = `informe_${inc.id}.md`;
+      a.click();
+    });
+
+    document.getElementById("closeModalBtn").addEventListener("click", () => modal.classList.remove("open"));
+
+    const ingestModal = document.getElementById("ingestModal");
+    const ingestTextarea = document.getElementById("ingestTextarea");
+    const LOG_SAMPLES = {
+      ssh: `Nov 27 15:40:04 gw-edge sshd[9102]: Failed password for root from 185.220.101.4 port 49110 ssh2`,
+      sqli: `10.0.0.88 - - [27/Nov/2026:15:40:12 -0300] "POST /api/login HTTP/1.1" 500 842 "-" "OR 1=1-- sqlmap"`,
+      ps: `EventID=1 Image="powershell.exe" CommandLine="powershell -w hidden -enc SQBFAFgAIAAoAE4AZQB3AC0ATwBiAGoAZQBjAHQA" Host="ws-finanzas-04"`
+    };
+
+    const openIngest = () => { ingestTextarea.value = LOG_SAMPLES.ssh; ingestModal.classList.add("open"); };
+    document.getElementById("topIngestBtn").addEventListener("click", openIngest);
+    document.getElementById("invNewLogBtn").addEventListener("click", openIngest);
+    document.querySelectorAll("[data-sample]").forEach((b) => b.addEventListener("click", () => { ingestTextarea.value = LOG_SAMPLES[b.dataset.sample]; }));
+    document.getElementById("closeIngestModalBtn").addEventListener("click", () => ingestModal.classList.remove("open"));
+    document.getElementById("cancelIngestBtn").addEventListener("click", () => ingestModal.classList.remove("open"));
+
+    const dropzone = document.getElementById("logDropzone");
+    dropzone.addEventListener("dragover", (e) => { e.preventDefault(); dropzone.classList.add("dragover"); });
+    dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
+    dropzone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dropzone.classList.remove("dragover");
+      const file = e.dataTransfer.files[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = (ev) => { ingestTextarea.value = ev.target.result; };
+        reader.readAsText(file);
+      }
+    });
+
+    document.getElementById("runIngestBtn").addEventListener("click", async () => {
+      const raw = ingestTextarea.value.trim();
+      if (!raw) return;
+
+      if (apiConnected) {
+        const res = await fetch(`${API_BASE}/api/ingest`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ raw_log: raw })
+        });
+        if (res.ok) {
+          const created = await res.json();
+          INCIDENTS.unshift(created);
+          const astRes = await fetch(`${API_BASE}/api/assets`);
+          TOP_ASSETS = await astRes.json();
+          setAiContext(created);
+          renderAllViews();
+          ingestModal.classList.remove("open");
+          showToast(`Alerta ${created.id} guardada en SQLite`);
+          loadGovernance();
+          const fresh = await fetch(`${API_BASE}/api/metrics?period=${currentPeriod}`).then((r) => (r.ok ? r.json() : null));
+          if (fresh && fresh.events !== undefined) { PERIOD_DATA[currentPeriod] = fresh; updateDashboard(currentPeriod); }
+        } else {
+          const err = await res.json().catch(() => ({}));
+          showToast(err.detail || "No se pudo analizar el log");
+        }
+      } else {
+        showToast("Levantá el backend Python para guardar en SQLite");
+        ingestModal.classList.remove("open");
+      }
+    });
+
+    document.getElementById("topAskAiBtn").addEventListener("click", () => {
+      switchSection("Dashboard");
+      chatInput.focus();
+    });
+    document.getElementById("topGearBtn").addEventListener("click", () => switchSection("Configuración"));
+    document.getElementById("mobileMenuBtn").addEventListener("click", () => document.getElementById("sidebar").classList.toggle("open"));
+
+    checkSession();
+  </script>
+</body>
+</html>

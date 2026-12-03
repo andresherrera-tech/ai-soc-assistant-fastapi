@@ -1,0 +1,3 @@
+Nov 27 15:42:01 gw-perimeter sshd[4412]: Failed password for invalid user ubnt from 45.155.205.93 port 51204 ssh2
+Nov 27 15:42:03 gw-perimeter sshd[4412]: Failed password for root from 45.155.205.93 port 51204 ssh2
+Nov 27 15:42:05 gw-perimeter sshd[4415]: Disconnecting authenticating user root 45.155.205.93 port 51208: Too many authentication failures
