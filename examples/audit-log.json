@@ -1,0 +1,47 @@
+﻿[
+  {
+    "id": 101,
+    "timestamp": "2026-12-03T14:12:08Z",
+    "actor": "analista_l1",
+    "role": "l1",
+    "action": "AI_CHAT_QUERY",
+    "target": "incident:14",
+    "details": {
+      "prompt_summary": "Analizar intentos fallidos de SSH desde 198.51.100.42 y sugerir playbook MITRE T1110",
+      "agent_mode": "read_only_context",
+      "actions_executed": 0
+    },
+    "outcome": "SUCCESS"
+  },
+  {
+    "id": 102,
+    "timestamp": "2026-12-03T14:14:35Z",
+    "actor": "analista_l1",
+    "role": "l1",
+    "action": "CONTAINMENT_PROPOSED",
+    "target": "action:27",
+    "details": {
+      "incident_id": 14,
+      "proposed_action": "BLOCK_IP_PERIMETER",
+      "target_ioc": "198.51.100.42",
+      "mitre_technique": "T1110.001",
+      "status": "PENDING"
+    },
+    "outcome": "AWAITING_SUPERVISOR"
+  },
+  {
+    "id": 103,
+    "timestamp": "2026-12-03T14:16:02Z",
+    "actor": "supervisor_soc",
+    "role": "supervisor",
+    "action": "CONTAINMENT_DECISION",
+    "target": "action:27",
+    "details": {
+      "incident_id": 14,
+      "decision": "APPROVED",
+      "justification": "Confirmado ataque de fuerza bruta externo sin trafico legitimo asociado.",
+      "execution_mode": "MANUAL_RUNBOOK_RETURNED"
+    },
+    "outcome": "SUCCESS"
+  }
+]
